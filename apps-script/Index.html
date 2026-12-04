@@ -4,36 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>每日工作追蹤</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#F1F1F3; --panel:#FFFFFF; --line:#E1E1E8; --line-2:#D2D2DC;
-  --ink:#1C1B2E; --muted:#6C6B80; --faint:#9A99AB;
+  --ink:#1C1B2E; --muted:#5E5D72; --faint:#66657B;
   --blue:#2D5BE3; --blue-2:#5B97F5; --blue-soft:#ECF1FE;
-  --purple:#8A55D6; --purple-soft:#F6EFFD; --purple-line:#E6D2F8; --purple-badge:#E4C8F8; --purple-ink:#3B1E63;
-  --pink:#E0508A; --pink-soft:#FDEDF4;
-  --teal:#14917F; --teal-soft:#E3F5F1;
-  --orange:#E0791F; --orange-soft:#FDF1E5;
-  --amber:#C98A00; --amber-ink:#8A5E00; --amber-soft:#FFF5D6;
+  --purple:#844DD4; --purple-soft:#F6EFFD; --purple-line:#E6D2F8; --purple-badge:#E4C8F8; --purple-ink:#3B1E63;
+  --pink:#D92B71; --pink-soft:#FDEDF4;
+  --teal:#117869; --teal-soft:#E3F5F1;
+  --orange:#B16018; --orange-soft:#FDF1E5;
+  --amber:#9B6A00; --amber-ink:#8A5E00; --amber-soft:#FFF5D6;
   --gray-soft:#F2F2F5; --track:#E4E4EC;
 }
 *{box-sizing:border-box}
+html{accent-color:var(--blue);scrollbar-color:var(--line-2) transparent}
+::selection{background:#CFDAFB;color:var(--ink)}
+input,textarea{caret-color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.inp:focus-visible{outline:3px solid var(--blue-soft);outline-offset:0}
+.i{width:16px;height:16px;flex:none;vertical-align:-3px}
+.i.sm{width:13px;height:13px;vertical-align:-2px}
+.tile .v,.big,.tl-due,.cd-n,.nb,.cnt,.n,td,.ring .n{font-variant-numeric:tabular-nums}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:Inter,'Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI','PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 input,select,textarea{font:inherit;color:var(--ink)}
 .busy button{pointer-events:none;opacity:.6}
 
 /* 頂部 */
 .demo{background:var(--purple-soft);border-bottom:1px solid var(--purple-line);color:var(--purple-ink);font-size:13.5px;text-align:center;padding:7px 16px}
-.rainbow{height:5px;background:linear-gradient(90deg,#2D5BE3 0%,#5B97F5 22%,#8A55D6 45%,#E0508A 68%,#E0791F 86%,#C98A00 100%)}
+.rainbow{height:5px;background:linear-gradient(90deg,#2D5BE3 0%,#5B97F5 22%,#844DD4 45%,#D92B71 68%,#B16018 86%,#9B6A00 100%)}
 .topbar{background:#fff;border-bottom:1px solid var(--line)}
 .topbar-in{max-width:1320px;margin:0 auto;padding:18px 28px 0}
 .brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:19px}
-.mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#2D5BE3,#8A55D6 60%,#E0508A);color:#fff;display:grid;place-items:center}
+.mark{width:30px;height:30px;border-radius:7px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .who{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 6px 4px 4px;font-size:14px;cursor:pointer}
 .who:hover{border-color:var(--blue-2)}
 .av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:12.5px;font-weight:700;flex:none}
@@ -42,7 +48,7 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .tabs{display:flex;gap:12px;margin-top:20px;overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:10px;padding:13px 22px;font-size:16.5px;font-weight:700;background:#fff;border:1px solid var(--line);border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;white-space:nowrap;position:relative;top:1px}
 .tab.on{background:var(--bg)}
-.tab.accent:not(.on){background:var(--purple-soft);border-color:var(--purple-line);box-shadow:0 -3px 16px rgba(138,85,214,.14)}
+.tab.accent:not(.on){background:var(--purple-soft);border-color:var(--purple-line);}
 .tab svg{width:21px;height:21px}
 .tab .ic{color:var(--blue)} .tab .ic.p{color:var(--purple)} .tab .ic.k{color:var(--pink)} .tab .ic.t{color:var(--teal)}
 .badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:5px;background:var(--purple-badge);color:var(--purple-ink);letter-spacing:.03em}
@@ -59,10 +65,10 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .pill:hover{border-color:var(--blue-2)}
 .pill.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .pill .n{color:var(--faint);font-size:12.5px}
-.pill.on .n{color:rgba(255,255,255,.82)}
+.pill.on .n{color:#fff}
 .pill .dot{width:8px;height:8px;border-radius:50%}
-.panel{background:#fff;border:1px solid var(--line);border-radius:3px;padding:28px 32px}
-.panel+.panel{margin-top:24px}
+.panel{padding:2px 0 4px}
+.panel+.panel{margin-top:30px;padding-top:28px;border-top:1px solid var(--line-2)}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .panel h2{margin:0;font-size:21px}
 .head-acts{display:flex;gap:10px;flex-wrap:wrap}
@@ -76,10 +82,10 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .tile .v small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px}
 .tile.c-blue{background:var(--blue-soft);border-color:#D6E1FC} .tile.c-blue .k{color:var(--blue)}
 .tile.c-purple{background:var(--purple-soft);border-color:var(--purple-line)} .tile.c-purple .k{color:var(--purple)}
-.tile.c-pink{background:var(--pink-soft);border-color:#F8D3E3} .tile.c-pink .k{color:#C23A72}
+.tile.c-pink{background:var(--pink-soft);border-color:#F8D3E3} .tile.c-pink .k{color:#BE3970}
 .tile.c-teal{background:var(--teal-soft);border-color:#C6EAE2} .tile.c-teal .k{color:#0E7466}
 .tile.c-amber{background:var(--amber-soft);border-color:#F5E2A8} .tile.c-amber .k{color:var(--amber-ink)}
-.tile.c-orange{background:var(--orange-soft);border-color:#F8DCC0} .tile.c-orange .k{color:#B85E10}
+.tile.c-orange{background:var(--orange-soft);border-color:#F8DCC0} .tile.c-orange .k{color:#A65A17}
 
 .sec-title{font-size:16.5px;margin:30px 0 14px;display:flex;align-items:center;gap:10px}
 .sec-title .sw{width:12px;height:12px;border-radius:3px}
@@ -87,9 +93,9 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:16px}
 
 /* 卡片 */
-.card{border:1px solid var(--line);border-radius:4px;background:#fff;display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;overflow:hidden;border-top:4px solid var(--pc,#2D5BE3)}
+.card{border:1px solid var(--line);border-radius:4px;background:#fff;display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;overflow:hidden}
 .card:hover{box-shadow:0 6px 18px rgba(28,27,46,.10);transform:translateY(-1px)}
-.viz{padding:13px 16px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--pct,#F5F8FF),#fff)}
+.viz{padding:13px 16px 12px;border-bottom:1px solid var(--line);background:var(--pct,#F5F8FF)}
 .viz-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .big{font-size:26px;font-weight:700;letter-spacing:-.01em;color:var(--blue);line-height:1.1}
 .big.todo{color:var(--faint)} .big.done{color:var(--teal)} .big.wait{color:var(--purple)} .big.pause{color:var(--orange)} .big.review{color:var(--amber)} .big.od{color:var(--pink)}
@@ -98,22 +104,22 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .st-todo{background:var(--gray-soft);color:var(--muted)}
 .st-doing{background:var(--blue-soft);color:var(--blue)}
 .st-wait{background:var(--purple-soft);color:var(--purple)}
-.st-pause{background:var(--orange-soft);color:#B85E10}
+.st-pause{background:var(--orange-soft);color:#A65A17}
 .st-review{background:var(--amber-soft);color:var(--amber-ink)}
 .st-done{background:var(--teal-soft);color:#0E7466}
-.st-od{background:var(--pink-soft);color:#C23A72}
+.st-od{background:var(--pink-soft);color:#BE3970}
 .bar{height:8px;border-radius:4px;background:#fff;margin-top:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--track)}
-.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--purple))}
-.bar.done i{background:linear-gradient(90deg,#14917F,#3CC2A8)}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--blue)}
+.bar.done i{background:var(--teal)}
 .tbar{height:3px;background:var(--track);margin-top:9px;border-radius:2px;overflow:hidden}
 .tbar i{display:block;height:100%;background:var(--purple)}
 .tbar.od i{background:var(--pink)} .tbar.done i{background:var(--teal)}
 .viz-sub{font-size:12.5px;color:var(--muted);margin-top:7px;display:flex;justify-content:space-between;gap:8px}
-.viz-sub .od{color:#C23A72;font-weight:600}
+.viz-sub .od{color:#BE3970;font-weight:600}
 .body{padding:12px 16px 6px;flex:1}
 .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .ptag{font-size:12.5px;font-weight:600;padding:1px 9px;border-radius:4px}
-.stag{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--orange-soft);color:#B85E10}
+.stag{font-size:12px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--orange-soft);color:#A65A17}
 .content{font-weight:600;margin-top:6px}
 .latest{font-size:13.5px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{font-size:12.5px;color:var(--faint);margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -131,14 +137,14 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .btn.teal{background:var(--teal-soft);border-color:#BFE6DF;color:#0E6F63}
 .btn.amber{background:var(--amber-soft);border-color:#F2DC9E;color:var(--amber-ink)}
 .btn.pink{background:var(--pink-soft);border-color:#F6CFE0;color:#B32F66}
-.btn.danger{background:#D63B6F;border-color:#D63B6F;color:#fff}
+.btn.danger{background:#D5356A;border-color:#D5356A;color:#fff}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px;margin-top:22px}
 .d-body .form-grid{margin-top:0}
 .full{grid-column:1/-1}
 .field label{display:block;font-weight:600;font-size:14px;margin-bottom:7px}
 .field label .opt{font-weight:400;color:var(--faint);font-size:12.5px;margin-left:6px}
 .inp{width:100%;border:1px solid var(--line-2);border-radius:4px;padding:10px 12px;background:#fff;outline:none}
-.inp:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.inp:focus{border-color:var(--blue);outline:3px solid var(--blue-soft);outline-offset:0}
 textarea.inp{resize:vertical;min-height:84px}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
 .form-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
@@ -148,8 +154,8 @@ textarea.inp{resize:vertical;min-height:84px}
 .filters .lbl{font-size:13px;color:var(--muted);font-weight:600;margin-right:4px}
 .fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:22px}
-.ringbox{border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;gap:18px;align-items:center}
-.ringbox.proj{border-top:4px solid var(--blue)} .ringbox.temp{border-top:4px solid var(--pink)}
+.ringbox{border:1px solid var(--line);border-radius:6px;padding:18px;background:#fff;display:flex;gap:18px;align-items:center}
+.ringbox h3::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--blue)} .ringbox.temp h3::before{background:var(--pink)}
 .ring{width:132px;height:132px;flex:none}
 .ring .n{font-size:27px;font-weight:700;fill:var(--ink)}
 .ring .s{font-size:12px;fill:var(--muted)}
@@ -169,7 +175,7 @@ textarea.inp{resize:vertical;min-height:84px}
 .sbar i:first-child{border-radius:4px 0 0 4px} .sbar i:last-child{border-radius:0 4px 4px 0} .sbar i:only-child{border-radius:4px}
 .row .num{font-size:13.5px;color:var(--muted);text-align:right;white-space:nowrap}
 .row .num b{color:var(--ink);font-size:15px}
-.row .num .odn{color:#C23A72;font-weight:600;margin-left:6px}
+.row .num .odn{color:#BE3970;font-weight:600;margin-left:6px}
 details.tbl{margin-top:16px}
 details.tbl summary{cursor:pointer;color:var(--blue);font-size:13.5px;font-weight:600}
 table.data{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:10px}
@@ -180,7 +186,7 @@ table.data th{color:var(--muted);font-weight:600;background:var(--gray-soft)}
 
 /* 視窗 */
 .overlay{position:fixed;inset:0;background:rgba(28,27,46,.38);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
-.dialog{background:#fff;border-radius:8px;width:100%;max-width:540px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(28,27,46,.25);border-top:5px solid var(--dc,#2D5BE3)}
+.dialog{background:#fff;border-radius:8px;width:100%;max-width:540px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(28,27,46,.25)}
 .dialog.wide{max-width:680px}
 .d-head{padding:20px 24px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .d-head h3{margin:0;font-size:18px}
@@ -199,12 +205,12 @@ table.data th{color:var(--muted);font-weight:600;background:var(--gray-soft)}
 .hist h4{margin:0 0 10px;font-size:14.5px}
 .h-item{display:grid;grid-template-columns:110px 1fr;gap:10px;font-size:13.5px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .h-item .t{color:var(--faint)}
-.h-item .src{font-size:11.5px;color:var(--purple);background:var(--purple-soft);border-radius:3px;padding:0 6px;margin-left:6px}
+.h-item .src{font-size:12px;color:var(--purple);background:var(--purple-soft);border-radius:3px;padding:0 6px;margin-left:6px}
 .names{display:flex;flex-wrap:wrap;gap:10px}
 .names .pill{padding:6px 14px 6px 6px;font-size:15px}
 .note{font-size:13.5px;color:var(--muted);background:var(--gray-soft);border-radius:4px;padding:10px 12px;margin-bottom:14px}
-.toast{position:fixed;right:24px;bottom:24px;background:var(--blue);color:#fff;font-weight:700;padding:12px 20px;border-radius:6px;box-shadow:0 8px 24px rgba(45,91,227,.3);z-index:60;max-width:calc(100vw - 48px)}
-.toast.err{background:#D63B6F}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--blue);color:#fff;font-weight:700;padding:12px 20px;border-radius:6px;box-shadow:0 8px 24px rgba(28,27,46,.22);z-index:60;max-width:calc(100vw - 48px)}
+.toast.err{background:#D5356A}
 .loading{padding:80px 20px;text-align:center;color:var(--muted)}
 .as-tools{float:right;display:inline-flex;gap:12px}
 .lnk{border:none;background:none;color:var(--blue);font-weight:600;font-size:13px;cursor:pointer;padding:0}
@@ -219,11 +225,11 @@ table.data th{color:var(--muted);font-weight:600;background:var(--gray-soft)}
 .tl-h,.tl-r{display:grid;grid-template-columns:minmax(0,1fr) 110px 120px 110px 96px 236px;gap:14px;align-items:center;padding:10px 14px}
 .tl.nowho .tl-h,.tl.nowho .tl-r{grid-template-columns:minmax(0,1fr) 120px 110px 96px 236px}
 .tl-h{background:var(--gray-soft);color:var(--muted);font-size:12.5px;font-weight:600}
-.tl-r{border-top:1px solid var(--line);cursor:pointer;border-left:4px solid var(--pc);transition:background .12s}
+.tl-r{border-top:1px solid var(--line);cursor:pointer;transition:background .12s}
 .tl-r:hover{background:#FAFBFF}
 .tl-title{font-weight:600;margin-top:3px}
 .tl-latest{font-size:13px;color:var(--muted);margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.tl-id{font-size:11.5px;color:var(--faint)}
+.tl-id{font-size:12px;color:var(--faint)}
 .tl-who{display:flex;align-items:center;gap:6px;font-size:13.5px}
 .tl-who .av{width:22px;height:22px;font-size:11px}
 .tl-st{display:flex;gap:4px;flex-wrap:wrap}
@@ -231,8 +237,8 @@ table.data th{color:var(--muted);font-weight:600;background:var(--gray-soft)}
 .tl-pg .bar{flex:1;height:6px}
 .tl-pg small{font-size:12px;color:var(--muted);min-width:30px}
 .tl-due{font-size:13px;display:flex;flex-direction:column}
-.tl-due small{font-size:11.5px;color:var(--muted)}
-.tl-due small.od,.tl-due.od{color:#C23A72;font-weight:600}
+.tl-due small{font-size:12px;color:var(--muted)}
+.tl-due small.od,.tl-due.od{color:#BE3970;font-weight:600}
 .tl-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 @media (max-width:860px){
   .vt span{display:none}
@@ -249,7 +255,7 @@ table.data th{color:var(--muted);font-weight:600;background:var(--gray-soft)}
 .d-foot a.btn{text-decoration:none}
 .who-pill{padding:3px 11px 3px 3px}
 .who-pill .av{width:22px;height:22px;font-size:11px}
-.who-pill.zero{opacity:.55}
+.who-pill.zero{color:var(--muted);border-style:dashed}
 .range-hint{margin-top:12px;font-size:13.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .range-hint b{color:var(--ink)}
 .range-hint .stale{background:var(--amber-soft);color:var(--amber-ink);border-radius:999px;padding:2px 10px;font-weight:600;font-size:12.5px}
@@ -258,27 +264,27 @@ button.tile:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(28,27,46
 button.tile.on{box-shadow:0 0 0 2px currentColor inset}
 button.tile.c-blue.on{color:var(--blue)} button.tile.c-purple.on{color:var(--purple)} button.tile.c-amber.on{color:var(--amber)}
 button.tile.c-pink.on{color:var(--pink)} button.tile.c-teal.on{color:var(--teal)}
-button.tile .hint2{font-size:11.5px;color:var(--faint);margin-top:2px}
+button.tile .hint2{font-size:12px;color:var(--faint);margin-top:2px}
 .fnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--amber-soft);border:1px solid #F2DC9E;color:var(--amber-ink);border-radius:6px;padding:10px 14px;margin:16px 0 0;font-size:14px}
 .fnote .fc{background:#fff;border:1px solid #F2DC9E;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600}
 .fnote .cnt2{margin-left:auto;font-weight:600}
-.fnote .sub2{flex-basis:100%;font-size:12.5px;color:#9A7A2E}
+.fnote .sub2{flex-basis:100%;font-size:12.5px;color:#7A5F1F}
 .list-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .list-tools .search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line-2);border-radius:4px;padding:8px 12px;flex:1;min-width:220px;max-width:420px}
 .list-tools .search input{border:none;outline:none;flex:1;background:transparent;min-width:0}
-.set-sec{border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-top:18px}
+.set-sec{border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-top:18px;background:#fff}
 .set-sec h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px}
 .set-sec .desc{font-size:13.5px;color:var(--muted);margin:0 0 14px}
 .set-sec ol{margin:0 0 14px;padding-left:20px;font-size:13.5px;color:var(--muted);line-height:1.8}
 .set-sec a{color:var(--blue)}
 .key-state{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
-.key-state.on{background:var(--teal-soft);color:#0E7466} .key-state.off{background:var(--pink-soft);color:#C23A72}
+.key-state.on{background:var(--teal-soft);color:#0E7466} .key-state.off{background:var(--pink-soft);color:#BE3970}
 .test-res{margin-top:12px;font-size:14px;border-radius:4px;padding:9px 12px}
-.ai-box{background:linear-gradient(135deg,#F6EFFD,#ECF1FE);border:1px solid var(--purple-line);border-radius:6px;padding:12px 16px;font-size:14.5px;line-height:1.75;color:var(--ink)}
+.ai-box{background:var(--purple-soft);border:1px solid var(--purple-line);border-radius:6px;padding:12px 16px;font-size:14.5px;line-height:1.75;color:var(--ink)}
 .ai-box h4{margin:10px 0 4px;font-size:15px;color:var(--purple-ink)} .ai-box h4:first-child{margin-top:0}
 .ai-box ul{margin:4px 0 8px;padding-left:20px} .ai-box p{margin:3px 0}
 .ai-tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--purple);margin-bottom:6px}
-.btn.ai{background:linear-gradient(135deg,#8A55D6,#E0508A);border-color:transparent;color:#fff}
+.btn.ai{background:var(--purple);border-color:var(--purple);color:#fff}
 .btn.ai:hover{filter:brightness(1.05)}
 .sec-title .btn{margin-left:auto}
 .person-ai{margin:-4px 0 14px}
@@ -300,7 +306,7 @@ button.tile .hint2{font-size:11.5px;color:var(--faint);margin-top:2px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
 .spin.dark{border-color:var(--purple-line);border-top-color:var(--purple)}
 @keyframes sp{to{transform:rotate(360deg)}}
-.tbl-wrap{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:6px}
+.tbl-wrap{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:6px;background:#fff}
 table.ppl{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
 table.ppl th{background:var(--gray-soft);color:var(--muted);font-weight:600;text-align:left;padding:9px 12px;white-space:nowrap}
 table.ppl td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle}
@@ -308,7 +314,7 @@ table.ppl td.nm{display:flex;align-items:center;gap:8px;font-weight:600}
 table.ppl .acts2{display:flex;gap:6px;justify-content:flex-end}
 .muted{color:var(--faint)}
 .imp-box{border:1px dashed var(--purple-line);background:var(--purple-soft);border-radius:6px;padding:16px 18px;margin-top:16px}
-.imp-box h3{margin:0 0 6px;font-size:15.5px;color:var(--purple-ink)}
+.imp-box h3{margin:0 0 6px;font-size:15.5px;color:var(--ink)}
 .imp-box p{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
 .imp-box code{background:#fff;border-radius:3px;padding:1px 6px;font-size:12.5px;color:var(--ink)}
 .imp-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -320,7 +326,7 @@ table.ppl .acts2{display:flex;gap:6px;justify-content:flex-end}
 .prev td{padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .prev tr.bad td{background:var(--pink-soft)}
 .login-wrap{min-height:calc(100vh - 60px);display:grid;place-items:center;padding:24px 16px}
-.login{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(45,91,227,.12)}
+.login{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(28,27,46,.10)}
 .login .rainbow{height:6px}
 .login-in{padding:30px 30px 28px}
 .login .brand{margin-bottom:6px}
@@ -330,7 +336,7 @@ table.ppl .acts2{display:flex;gap:6px;justify-content:flex-end}
 .login .err{margin-top:14px;background:var(--pink-soft);color:#B32F66;border-radius:4px;padding:9px 12px;font-size:14px}
 .login .hint{margin-top:16px;font-size:13px;color:var(--muted);background:var(--purple-soft);border-radius:4px;padding:9px 12px}
 .out{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer;color:var(--muted)}
-.out:hover{border-color:#E0508A;color:#C23A72}
+.out:hover{border-color:#D92B71;color:#BE3970}
 .who-row{display:flex;align-items:center;gap:8px}
 .who{cursor:default}
 
@@ -350,7 +356,7 @@ table.ppl .acts2{display:flex;gap:6px;justify-content:flex-end}
 }
 
 /* ── 共用：數字徽章、下拉選單、底部導覽（手機才顯示） ── */
-.nb{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--pink);color:#fff;font-size:11.5px;font-weight:700;font-style:normal;line-height:1}
+.nb{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--pink);color:#fff;font-size:12px;font-weight:700;font-style:normal;line-height:1}
 .bnav,.fbtn,.sheet-h{display:none}
 .dd{position:relative;display:inline-block}
 .dd summary{list-style:none}
@@ -361,12 +367,15 @@ table.ppl .acts2{display:flex;gap:6px;justify-content:flex-end}
 .more-list{display:grid;gap:2px}
 .more-list button{display:flex;align-items:center;gap:14px;border:none;background:none;padding:11px 8px;border-radius:12px;text-align:left;cursor:pointer;width:100%}
 .more-list button:hover,.more-list button:active{background:var(--gray-soft)}
-.more-list .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--blue-soft);font-size:20px;flex:none}
+.more-list .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);flex:none}
+.more-list .ic svg{width:22px;height:22px}
+.more-list .danger .ic{color:#BE3970}
+.cr-t svg{width:20px;height:20px}
 .more-list b{display:block;font-size:16px}
 .more-list small{display:block;font-size:12.5px;color:var(--muted)}
-.more-list .danger b{color:#C23A72} .more-list .danger .ic{background:var(--pink-soft)}
+.more-list .danger b{color:#BE3970} .more-list .danger .ic{background:var(--pink-soft)}
 .more-h{display:inline-flex;align-items:center;gap:9px}
-.ai-imp{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--purple-line);border-radius:8px;padding:12px 14px;margin-top:4px}
+.ai-imp{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:4px 0 14px;margin-top:4px;border-bottom:1px dashed var(--purple-line)}
 .ai-imp>div{flex:1;min-width:220px}
 .ai-imp b{display:inline-flex;align-items:center;gap:5px;color:var(--purple-ink);font-size:15px}
 .ai-imp span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
@@ -386,8 +395,8 @@ textarea.ai-text{min-height:300px;font-size:14px;line-height:1.7}
 .prev.ed .chk{white-space:nowrap;font-size:12.5px}
 .prev.ed tr.bad .chk{color:#A2275C;white-space:normal;min-width:120px}
 .prev.ed .rm{border:none;background:none;color:var(--faint);font-size:17px;cursor:pointer;padding:2px 6px}
-.prev.ed .rm:hover{color:#C23A72}
-.ddef{font-size:11px;color:var(--amber-ink);display:block;padding-left:6px}
+.prev.ed .rm:hover{color:#BE3970}
+.ddef{font-size:12px;color:var(--amber-ink);display:block;padding-left:6px}
 .tt-adv{background:var(--gray-soft);border-radius:8px;padding:12px 14px;margin-bottom:12px}
 
 /* ── 電腦：分頁列與左側篩選捲動時固定 ── */
@@ -407,8 +416,8 @@ textarea.ai-text{min-height:300px;font-size:14px;line-height:1.7}
   .who-row .lo{display:none}
   .who{padding:3px 5px 3px 3px}
   .wrap{padding:12px 12px calc(86px + env(safe-area-inset-bottom));gap:12px}
-  .panel{padding:16px 14px;border-radius:12px}
-  .panel+.panel{margin-top:12px}
+  .panel{padding:2px 0}
+  .panel+.panel{margin-top:22px;padding-top:20px}
   .panel h2{font-size:19px;line-height:36px}
 
   /* 底部導覽 */
@@ -527,40 +536,41 @@ textarea.ai-text{min-height:300px;font-size:14px;line-height:1.7}
 .cal-f .k-ev .dot{background:var(--purple)} .cal-f .k-lv .dot{background:var(--orange)} .cal-f .k-tk .dot{background:var(--blue)} .cal-f .k-done .dot{background:var(--teal)}
 .cal-f .pill.on .dot{background:#fff}
 .cal-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;margin-top:14px;align-items:start}
-.cal-grid{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cal-grid{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
 .cal-wd{display:grid;grid-template-columns:repeat(7,1fr);background:var(--gray-soft);font-size:12.5px;font-weight:600;color:var(--muted);text-align:center}
 .cal-wd span{padding:7px 0}
-.cal-wd .we{color:#C23A72}
+.cal-wd .we{color:#BE3970}
 .cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .cd{min-height:104px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:5px 5px 6px;cursor:pointer;min-width:0;transition:background .12s}
 .cd:nth-child(7n+1){border-left:none}
 .cd:hover{background:#FAFBFF}
 .cd.om{background:#FAFAFC}
 .cd.om .cd-n span{color:var(--faint)!important}
-.cd.we .cd-n span{color:#C23A72}
-.cd.sel{background:var(--blue-soft);box-shadow:inset 0 0 0 2px var(--blue)}
+.cd.we .cd-n span{color:#BE3970}
+.cd.sel{background:var(--blue-soft)}
+.cd.sel .cd-n span{font-weight:800;color:var(--blue)}
 .cd-n{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:3px}
 .cd-n span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
 .cd.today .cd-n span{background:var(--blue);color:#fff!important}
 .cd-c{display:none;font-style:normal}
 .cd-l{display:grid;gap:2px}
-.ci2{display:block;font-size:11.5px;line-height:1.35;padding:1px 5px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--blue-soft);color:#24439E}
+.ci2{display:block;font-size:12px;line-height:1.35;padding:1px 5px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--blue-soft);color:#24439E}
 .ci2.ev{background:var(--purple-soft);color:var(--purple-ink)}
 .ci2.lv{background:#FFF1DC;color:#A85A06}
 .ci2.tk.od{background:var(--pink-soft);color:#B32F66}
 .ci2.tk.rv{background:var(--amber-soft);color:var(--amber-ink)}
 .ci2.tk.done{background:var(--teal-soft);color:#0E7466;text-decoration:line-through}
-.cd .more{font-size:11px;color:var(--muted);padding-left:4px}
+.cd .more{font-size:12px;color:var(--muted);padding-left:4px}
 .cd-dots{display:none}
-.cal-day{border:1px solid var(--line);border-radius:8px;padding:12px 12px 6px;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+.cal-day{border:1px solid var(--line);border-radius:8px;padding:12px 12px 6px;background:#fff;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
 .cal-day-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .cal-day-h b{font-size:16px}
-.tdy{font-size:11.5px;background:var(--blue);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.tdy{font-size:12px;background:var(--blue);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 .cr{display:flex;gap:10px;width:100%;text-align:left;border:none;border-top:1px solid var(--line);background:none;padding:10px 4px;cursor:pointer;font:inherit;color:inherit}
 .cr:hover{background:var(--gray-soft)}
 div.cr{cursor:default} div.cr:hover{background:none}
 .cr-t{flex:none;width:44px;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.3}
-.cr-t small{font-weight:500}
+.cr-t small{font-weight:500;font-size:12px}
 .cr.ev .cr-t{color:var(--purple)} .cr.lv .cr-t{font-size:18px} .cr.tk .cr-t{color:var(--pc,var(--blue))}
 .cr-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .cr-b b{font-size:14px}
@@ -621,10 +631,10 @@ window.__appStarted=true;
 /* ═════════ 基本設定 ═════════ */
 const STATUSES = ['未開始','進行中','等待外部','暫停','待確認','完成'];
 const ST_CLASS = {'未開始':'todo','進行中':'doing','等待外部':'wait','暫停':'pause','待確認':'review','完成':'done'};
-const PROJ_COLORS = ['#2D5BE3','#8A55D6','#E0791F','#2B9BD8','#C2399A','#4C9A2A','#5B5FC7','#D0533C','#0E8AA0','#9C6B30'];
-const TEMP_COLOR = '#E0508A';
-const PERSON_COLORS = ['#8A55D6','#2D5BE3','#E0508A','#14917F','#E0791F','#2B9BD8','#C2399A','#4C9A2A'];
-const SEG = [['done','完成','#14917F'],['review','待確認','#C98A00'],['active','執行中','#2D5BE3'],['todo','未開始','#D5D5DF']];
+const PROJ_COLORS = ['#2D5BE3','#844DD4','#B16018','#207CAE','#C2399A','#418424','#5B5FC7','#CC4931','#0D8094','#9C6B30'];
+const TEMP_COLOR = '#D92B71';
+const PERSON_COLORS = ['#844DD4','#2D5BE3','#D92B71','#117869','#B16018','#207CAE','#C2399A','#418424'];
+const SEG = [['done','完成','#117869'],['review','待確認','#9B6A00'],['active','執行中','#2D5BE3'],['todo','未開始','#D5D5DF']];
 const IS_DEMO = !(window.google && google.script && google.script.run);
 const S = {
   people:[], projects:[], tasks:[], config:{salutation:'今日工作進度報告如下：',title:'每日工作追蹤'}, today:'', af:{q:'',status:'未完成',who:''},
@@ -647,6 +657,17 @@ const ICON = {
   rows:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.3"/><circle cx="4" cy="12" r="1.3"/><circle cx="4" cy="18" r="1.3"/></svg>',
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M18 4l2 2-2 2"/></svg>',
   src:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
+  leave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6.5a2.5 2.5 0 0 0 5 0"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
+  clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10.3 20.5a2 2 0 0 0 3.4 0"/></svg>',
+  crown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4M15 16l4-4-4-4M19 12H9"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19zM12 10v4.5M12 17.5v.01"/></svg>',
+  sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   filter:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
@@ -673,6 +694,8 @@ const isMgr = name => { const p=S.people.find(p=>p.name===name); return !!p && p
 const managers = () => S.people.filter(p=>p.role==='主管');
 function store(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+/* 專案色文字：與深墨色混合，在淺色底上維持 4.5:1 */
+function inkOf(hex){ const n=parseInt(hex.slice(1),16), k=.72, m=c=>Math.round(c*k+28*(1-k)); return `rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`; }
 function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 
 let projMap={};
@@ -684,6 +707,7 @@ function buildColorMap(){
 const projColor = t => !t.project ? TEMP_COLOR : (projMap[t.project]||PROJ_COLORS[0]);
 const projColorByName = n => projMap[n]||PROJ_COLORS[0];
 function personColor(name){ const i=S.people.findIndex(p=>p.name===name); return PERSON_COLORS[(i<0?0:i)%PERSON_COLORS.length]; }
+const ic = (k,cls) => ICON[k].replace('<svg','<svg class="i'+(cls?' '+cls:'')+'" aria-hidden="true"');
 const avatar = name => `<span class="av" style="background:${personColor(name)}">${esc(String(name||'?').slice(0,1))}</span>`;
 
 function api(fn,...args){
@@ -842,7 +866,7 @@ function topHtml(withTabs){
   <header class="topbar"><div class="topbar-in">
     <div class="brand-row">
       <div class="brand"><span class="mark">${ICON.spark}</span>${esc(S.config.title)}</div>
-      ${p?`<div class="who-row"><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span><span class="role ${mgr?'mgr':''}">${p.role}</span></span><button class="out" data-act="myProfile" title="我的資料：修改 Email、LINE 名稱、密碼">👤<span class="lbl"> 我的資料</span></button><button class="out lo" data-act="logout">登出</button></div>`:''}
+      ${p?`<div class="who-row"><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span><span class="role ${mgr?'mgr':''}">${p.role}</span></span><button class="out" data-act="myProfile" title="我的資料：修改 Email、LINE 名稱、密碼">${ic('user')}<span class="lbl"> 我的資料</span></button><button class="out lo" data-act="logout">登出</button></div>`:''}
     </div>${tabs}
   </div></header>${withTabs?bnavHtml():''}`;
 }
@@ -855,7 +879,7 @@ function bnavHtml(){
   const moreOn=mgr&&['stats','people','settings'].indexOf(S.tab)>=0;
   return `<nav class="bnav" aria-label="主要功能">${it('mine',ICON.grid,'我的工作')}${mgr
     ?it('team',ICON.team,'團隊',nRev?`<i class="nb">${nRev}</i>`:'')+it('assign',ICON.table,'指派')+it('cal',ICON.cal,'行事曆')
-    :it('cal',ICON.cal,'行事曆')+`<button class="bn" data-act="openLeave"><span class="bn-emo">🏖</span><span>請假</span></button>`}
+    :it('cal',ICON.cal,'行事曆')+`<button class="bn" data-act="openLeave">${ICON.leave}<span>請假</span></button>`}
     <button class="bn ${moreOn?'on':''}" data-act="openMore">${ICON.more}<span>更多</span></button></nav>`;
 }
 
@@ -886,7 +910,7 @@ function filterNote(shown){
   if(!chips.length) return '';
   const total=baseList().filter(t=>t.status!=='完成').length;
   const narrowed=f.type!=='全部'||f.src!=='全部'||(S.tab==='team'&&f.who!=='全部');
-  return `<div class="fnote">🔍 目前已篩選 ${chips.map(c=>`<span class="fc">${esc(c)}</span>`).join('')}
+  return `<div class="fnote">${ic('search')} 目前已篩選 ${chips.map(c=>`<span class="fc">${esc(c)}</span>`).join('')}
     <span class="cnt2">顯示 ${shown} 件</span><button class="btn sm amber" data-act="clearF">清除篩選</button>
     ${narrowed?`<span class="sub2">上方統計數字也已套用類型／來源${S.tab==='team'?'／承辦人':''}篩選</span>`:''}</div>`;
 }
@@ -898,7 +922,7 @@ function visible(){
 }
 
 const STATUS_FILTERS=['未完成','未開始','進行中','等待外部','暫停','待確認','逾期','近7天完成','完成','全部'];
-const STATUS_DOT={'近7天完成':'#14917F','未開始':'#B8B8C6','進行中':'#2D5BE3','等待外部':'#8A55D6','暫停':'#E0791F','待確認':'#C98A00','逾期':'#E0508A','完成':'#14917F'};
+const STATUS_DOT={'近7天完成':'#117869','未開始':'#B8B8C6','進行中':'#2D5BE3','等待外部':'#844DD4','暫停':'#B16018','待確認':'#9B6A00','逾期':'#D92B71','完成':'#117869'};
 function sideHtml(){
   const pills=(k,opts,counts,dots)=>`<div class="pills">${opts.map(o=>`<button class="pill ${S.f[k]===o?'on':''}" data-act="f" data-k="${k}" data-v="${esc(o)}">${dots&&dots[o]?`<span class="dot" style="background:${dots[o]}"></span>`:''}${esc(o)}${counts?`<span class="n">${counts[o]||0}</span>`:''}</button>`).join('')}</div>`;
   const base=baseList(); const sc={};
@@ -909,7 +933,7 @@ function sideHtml(){
   const ppl=S.people.slice().sort((a,b)=>(a.role==='主管')-(b.role==='主管'));
   const whoHtml=`<h4>${ICON.team}人員<span class="muted" style="font-weight:400;font-size:12.5px;margin-left:4px">${S.people.length} 人</span></h4><div class="pills">
     <button class="pill ${S.f.who==='全部'?'on':''}" data-act="f" data-k="who" data-v="全部">全部<span class="n">${wl.length}</span></button>
-    ${ppl.map(p=>`<button class="pill who-pill ${S.f.who===p.name?'on':''} ${wc[p.name]?'':'zero'}" data-act="f" data-k="who" data-v="${esc(p.name)}"><span class="av" style="background:${personColor(p.name)}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}${p.role==='主管'?' 👑':''}${S.leaveToday&&S.leaveToday[p.name]?' 🏖':''}<span class="n">${wc[p.name]||0}</span></button>`).join('')}</div>`;
+    ${ppl.map(p=>`<button class="pill who-pill ${S.f.who===p.name?'on':''} ${wc[p.name]?'':'zero'}" data-act="f" data-k="who" data-v="${esc(p.name)}"><span class="av" style="background:${personColor(p.name)}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}${p.role==='主管'?' '+ic('crown','sm'):''}${S.leaveToday&&S.leaveToday[p.name]?' '+ic('leave','sm'):''}<span class="n">${wc[p.name]||0}</span></button>`).join('')}</div>`;
   const nf=(S.f.type!=='全部')+(S.f.status!=='未完成')+(S.f.src!=='全部');
   return `<div class="side-top"><div class="search">${ICON.search}<input data-bind="q" value="${esc(S.f.q)}" placeholder="搜尋工作、專案或人名"></div>
       <button class="btn fbtn ${nf?'on':''}" data-act="fOpen">${ICON.filter}篩選${nf?`<i class="nb">${nf}</i>`:''}</button></div>
@@ -918,7 +942,7 @@ function sideHtml(){
       <div class="sheet-h"><b>篩選</b><span><button class="lnk" data-act="clearF">清除篩選</button><button class="btn sm primary" data-act="fDone">完成</button></span></div>
       <h4>${ICON.type}類型</h4>${pills('type',['全部','專案執行','臨時代辦'],null,{'專案執行':'#2D5BE3','臨時代辦':TEMP_COLOR})}
       <h4>${ICON.status}狀態</h4>${pills('status',STATUS_FILTERS,sc,STATUS_DOT)}
-      <h4>${ICON.src}來源</h4>${pills('src',['全部','主管交辦','自行新增'],null,{'主管交辦':'#8A55D6','自行新增':'#E0791F'})}
+      <h4>${ICON.src}來源</h4>${pills('src',['全部','主管交辦','自行新增'],null,{'主管交辦':'#844DD4','自行新增':'#B16018'})}
     </div></div>`;
 }
 
@@ -936,20 +960,20 @@ function tilesHtml(list){
 
 function lvChip(name,label){
   const v=S.leaveToday&&S.leaveToday[name]; if(!v) return '';
-  return `<span class="lv-chip" title="今天請假（${esc(v)}）">🏖 ${esc(label||'請假')}${v==='全天'?'':'（'+esc(v)+'）'}</span>`;
+  return `<span class="lv-chip" title="今天請假（${esc(v)}）">${ic('leave','sm')} ${esc(label||'請假')}${v==='全天'?'':'（'+esc(v)+'）'}</span>`;
 }
 function leaveNote(){
   const ks=Object.keys(S.leaveToday||{}); if(!ks.length) return '';
-  return `<div class="note" style="margin:0 0 12px;background:#FFF8EC;border-color:#F5D9A8">🏖 今天請假：${ks.map(n=>`<b>${esc(n)}</b>${S.leaveToday[n]==='全天'?'':'（'+esc(S.leaveToday[n])+'）'}`).join('、')}　<span class="muted m-hide" style="font-size:12.5px">全天請假的人當天不會被提醒寄日報</span></div>`;
+  return `<div class="note" style="margin:0 0 12px;background:#FFF8EC;border-color:#F5D9A8">${ic('leave')} 今天請假：${ks.map(n=>`<b>${esc(n)}</b>${S.leaveToday[n]==='全天'?'':'（'+esc(S.leaveToday[n])+'）'}`).join('、')}　<span class="muted m-hide" style="font-size:12.5px">全天請假的人當天不會被提醒寄日報</span></div>`;
 }
 function mainHtml(){
   const list=visible(); const mine=S.tab==='mine';
   const head=`<div class="panel-head"><h2>${mine?'我的工作':'團隊總覽'}</h2>
-    <div class="head-acts">${viewToggle()}${mine?`${S.reportedToday?'<span class="sent-chip">✓ 今日日報已寄出</span>':''}${lvChip(S.me,'今天請假')}
-      <button class="btn m-hide" data-act="openLeave">🏖 請假</button>
-      <details class="dd m-hide"><summary class="btn">更多 ▾</summary><div class="dd-menu"><button data-act="openExport">📤 匯出 Excel</button><button data-act="openBatch">📥 批次回報今日進度</button></div></details>
+    <div class="head-acts">${viewToggle()}${mine?`${S.reportedToday?'<span class="sent-chip">'+ic('check','sm')+' 今日日報已寄出</span>':''}${lvChip(S.me,'今天請假')}
+      <button class="btn m-hide" data-act="openLeave">${ic('leave')}請假</button>
+      <details class="dd m-hide"><summary class="btn">更多 ▾</summary><div class="dd-menu"><button data-act="openExport">${ic('upload')} 匯出 Excel</button><button data-act="openBatch">${ic('download')} 批次回報今日進度</button></div></details>
       <button class="btn purple hb" data-act="addTask">＋ 新增工作</button><button class="btn primary hb" data-act="genReport">今日回報／寄日報</button>`
-      :`<button class="btn primary hb" data-act="openTeamText">📋 代辦清單</button><button class="btn hb" data-act="openLeave"><span>🏖 請假<span class="m-hide">管理</span></span></button><button class="btn hb" data-act="openExport"><span>📤 匯出<span class="m-hide"> Excel</span></span></button>`}</div></div>`;
+      :`<button class="btn primary hb" data-act="openTeamText">${ic('clip')}代辦清單</button><button class="btn hb" data-act="openLeave">${ic('leave')}<span>請假<span class="m-hide">管理</span></span></button><button class="btn hb" data-act="openExport">${ic('upload')}<span>匯出<span class="m-hide"> Excel</span></span></button>`}</div></div>`;
   const tiles=(mine?'':leaveNote())+tilesHtml(baseList())+filterNote(list.length);
   if(!list.length) return `<section class="panel">${head}${tiles}<div class="empty">沒有符合條件的工作</div></section>`;
   const groups=[];
@@ -969,7 +993,7 @@ function cardActions(t,view){
   if(t.status==='完成') return acts;
   if(mgr){
     if(t.status==='待確認'){
-      acts.push(`<button class="btn sm teal" data-act="confirm" data-id="${t.id}">✓ 確認完成</button>`);
+      acts.push(`<button class="btn sm teal" data-act="confirm" data-id="${t.id}">${ic('check')}確認完成</button>`);
       acts.push(`<button class="btn sm pink" data-act="reject" data-id="${t.id}">退回</button>`);
     } else {
       if(mine && t.status==='未開始') acts.push(`<button class="btn sm primary" data-act="start" data-id="${t.id}">▶ 開始</button>`);
@@ -1006,10 +1030,10 @@ function rowHtml(t,view,showWho){
   else if(t.due){ const d=dayDiff(S.today,t.due); due=md(t.due)+(d>0?`<small>剩 ${d} 天</small>`:(d===0?'<small>今天</small>':`<small class="od">逾期 ${-d} 天</small>`)); }
   const acts=cardActions(t,view);
   return `<div class="tl-r" data-act="detail" data-id="${t.id}" style="--pc:${pc}">
-    <div class="tl-main"><div class="tags"><span class="ptag" style="background:${hexA(pc,.12)};color:${pc}">${t.project?esc(t.project):'臨時代辦'}</span>${t.source==='自行新增'?'<span class="stag">自行新增</span>':''}<span class="tl-id">#${t.id}</span></div>
+    <div class="tl-main"><div class="tags"><span class="ptag" style="background:${hexA(pc,.12)};color:${inkOf(pc)}">${t.project?esc(t.project):'臨時代辦'}</span>${t.source==='自行新增'?'<span class="stag">自行新增</span>':''}<span class="tl-id">#${t.id}</span></div>
       <div class="tl-title">${esc(t.content)}</div>${t.latest?`<div class="tl-latest">${esc(t.latest)}${t.status==='等待外部'&&t.waitingFor?'（等待：'+esc(t.waitingFor)+'）':''}</div>`:(t.status==='等待外部'&&t.waitingFor?`<div class="tl-latest">等待：${esc(t.waitingFor)}</div>`:'')}</div>
     ${showWho?`<div class="tl-who">${avatar(t.assignee)}<span>${esc(t.assignee)}</span></div>`:''}
-    <div class="tl-st"><span class="chip st-${cls}">${t.status}</span>${od?'<span class="chip st-od">逾期</span>':''}${t.notifyDone&&isMgr(S.me)?'<span class="chip st-review" title="提報完成時寄信通知">🔔</span>':''}</div>
+    <div class="tl-st"><span class="chip st-${cls}">${t.status}</span>${od?'<span class="chip st-od">逾期</span>':''}${t.notifyDone&&isMgr(S.me)?'<span class="chip st-review" title="提報完成時寄信通知">'+ic('bell','sm')+'</span>':''}</div>
     <div class="tl-pg">${prog?`<div class="bar ${t.status==='完成'||t.status==='待確認'?'done':''}" style="margin:0"><i style="width:${t.progress}%"></i></div><small>${t.progress}%</small>`:'<small class="muted">—</small>'}</div>
     <div class="tl-due ${od?'od':''}">${due}</div>
     <div class="tl-acts">${acts.join('')}</div>
@@ -1040,13 +1064,13 @@ function cardHtml(t,view){
   return `<article class="card" data-act="detail" data-id="${t.id}" style="--pc:${pc};--pct:${hexA(pc,.07)}">
     <div class="viz">
       <div class="viz-top"><span class="big ${bigCls}">${esc(big)}</span>
-        <span class="chips">${t.notifyDone&&isMgr(S.me)?'<span class="chip st-review" title="員工提報完成時會寄信通知">🔔</span>':''}<span class="chip st-${cls}">${t.status}</span>${od?'<span class="chip st-od">逾期</span>':''}</span></div>
+        <span class="chips">${t.notifyDone&&isMgr(S.me)?'<span class="chip st-review" title="員工提報完成時會寄信通知">'+ic('bell','sm')+'</span>':''}<span class="chip st-${cls}">${t.status}</span>${od?'<span class="chip st-od">逾期</span>':''}</span></div>
       ${prog?`<div class="bar ${done?'done':''}"><i style="width:${t.progress}%"></i></div>`:''}
       <div class="tbar ${od?'od':''} ${done?'done':''}" title="期限時間消耗"><i style="width:${tp}%"></i></div>
       <div class="viz-sub"><span>${esc(runTxt)}</span><span>${remain}</span></div>
     </div>
     <div class="body">
-      <div class="tags"><span class="ptag" style="background:${hexA(pc,.12)};color:${pc}">${t.project?esc(t.project):'臨時代辦'}</span>${t.source==='自行新增'?'<span class="stag">自行新增</span>':''}</div>
+      <div class="tags"><span class="ptag" style="background:${hexA(pc,.12)};color:${inkOf(pc)}">${t.project?esc(t.project):'臨時代辦'}</span>${t.source==='自行新增'?'<span class="stag">自行新增</span>':''}</div>
       <div class="content">${esc(t.content)}</div>
       ${t.latest?`<div class="latest">${esc(t.latest)}${t.status==='等待外部'&&t.waitingFor?'（等待：'+esc(t.waitingFor)+'）':''}</div>`:(t.status==='等待外部'&&t.waitingFor?`<div class="latest">等待：${esc(t.waitingFor)}</div>`:'')}
       <div class="meta">${view!=='mine'?avatar(t.assignee)+esc(t.assignee)+' ·':''} #${t.id} · 期限 ${md(t.due)}</div>
@@ -1064,7 +1088,7 @@ function assignHtml(){
         ${['專案執行','臨時代辦'].map(v=>`<button class="pill ${f.type===v?'on':''}" data-act="formType" data-v="${v}"><span class="dot" style="background:${v==='臨時代辦'?TEMP_COLOR:'#2D5BE3'}"></span>${v}</button>`).join('')}</div></div>
       <div class="field full"><label>承辦人<span class="opt">可複選，每人各建立一件、各自回報進度</span>
           <span class="as-tools"><button class="lnk" data-act="asAll">全選員工</button><button class="lnk" data-act="asNone">清除</button></span></label>
-        <div class="pills">${S.people.slice().sort((a,b)=>(a.role==='主管')-(b.role==='主管')).map(p=>`<button class="pill who-pill ${f.assignees.indexOf(p.name)>=0?'on':''}" data-act="asPick" data-v="${esc(p.name)}"><span class="av" style="background:${personColor(p.name)}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}${p.role==='主管'?' 👑':''}${f.assignees.indexOf(p.name)>=0?' ✓':''}</button>`).join('')}</div>
+        <div class="pills">${S.people.slice().sort((a,b)=>(a.role==='主管')-(b.role==='主管')).map(p=>`<button class="pill who-pill ${f.assignees.indexOf(p.name)>=0?'on':''}" data-act="asPick" data-v="${esc(p.name)}"><span class="av" style="background:${personColor(p.name)}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}${p.role==='主管'?' '+ic('crown','sm'):''}${f.assignees.indexOf(p.name)>=0?' '+ic('check','sm'):''}</button>`).join('')}</div>
         ${f.assignees.length>1?`<div class="as-note">已選 ${f.assignees.length} 人：${f.assignees.map(esc).join('、')}，送出後會建立 ${f.assignees.length} 件工作</div>`:''}</div>
       <div class="field"><label>專案名稱${f.type==='臨時代辦'?'<span class="opt">可留空</span>':''}</label>
         <input class="inp" list="projList" data-bind="form.project" value="${esc(f.project)}" placeholder="例：北市圖資案">${projDatalist()}</div>
@@ -1076,7 +1100,7 @@ function assignHtml(){
     <div class="form-foot">
       <div style="display:flex;gap:22px;flex-wrap:wrap">
         <label class="check"><input type="checkbox" data-bind="form.notify" ${f.notify?'checked':''}> 寄 Email 通知承辦人</label>
-        <label class="check" title="預設不寄；勾選後，員工按「提報完成」時會寄信給您"><input type="checkbox" data-bind="form.notifyDone" ${f.notifyDone?'checked':''}> 🔔 員工提報完成時寄信通知我</label>
+        <label class="check" title="預設不寄；勾選後，員工按「提報完成」時會寄信給您"><input type="checkbox" data-bind="form.notifyDone" ${f.notifyDone?'checked':''}> ${ic('bell','sm')} 員工提報完成時寄信通知我</label>
       </div>
       <button class="btn primary" data-act="submitAssign">送出指派</button>
     </div>
@@ -1114,7 +1138,7 @@ function assignListHtml(){
     ${ppl.map(p=>`<button class="pill who-pill ${who===p.name?'on':''} ${wc[p.name]?'':'zero'}" data-act="afWho" data-v="${esc(p.name)}"><span class="av" style="background:${personColor(p.name)}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}<span class="n">${wc[p.name]||0}</span></button>`).join('')}</div>`;
   const list=who?base.filter(t=>t.assignee===who):base;
   const chips=[]; if(S.af.status!=='未完成') chips.push('狀態：'+S.af.status); if(who) chips.push('同仁：'+who); if(q) chips.push('搜尋：「'+S.af.q.trim()+'」');
-  const note=chips.length?`<div class="fnote">🔍 目前已篩選 ${chips.map(c=>`<span class="fc">${esc(c)}</span>`).join('')}<span class="cnt2">顯示 ${list.length} / ${all.length} 件</span><button class="btn sm amber" data-act="clearAf">清除篩選</button></div>`:'';
+  const note=chips.length?`<div class="fnote">${ic('search')} 目前已篩選 ${chips.map(c=>`<span class="fc">${esc(c)}</span>`).join('')}<span class="cnt2">顯示 ${list.length} / ${all.length} 件</span><button class="btn sm amber" data-act="clearAf">清除篩選</button></div>`:'';
   if(!list.length) return pills+note+'<div class="empty">沒有符合條件的工作</div>';
   const groups=S.people.map(p=>({p,items:orderTasks(list.filter(t=>t.assignee===p.name))})).filter(g=>g.items.length);
   return pills+note+groups.map(g=>`<h3 class="sec-title">${avatar(g.p.name)}${esc(g.p.name)}<span class="cnt">${g.items.length}</span></h3>
@@ -1272,7 +1296,7 @@ function pickFile(kind){
       try{
         const rows=parseSheet(kind,new Uint8Array(rd.result));
         if(!rows.length) return toast('檔案裡沒有資料',true);
-        S.modal={kind:'import',what:kind,rows,file:f.name,notify:false,color:'#8A55D6'}; renderModal();
+        S.modal={kind:'import',what:kind,rows,file:f.name,notify:false,color:'#844DD4'}; renderModal();
       }catch(err){ toast(errMsg(err),true); }
     };
     rd.readAsArrayBuffer(f);
@@ -1311,7 +1335,7 @@ function aiSummary(m){
 function aiImportBody(m){
   const errK=r=>{ const e=r._err||''; return {assignee:/承辦人|人員表/.test(e),content:/工作內容/.test(e),due:/日期/.test(e)}; };
   return aiSummary(m)+`<div class="prev ed" style="max-height:52vh"><table><thead><tr><th>#</th>${AI_COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th>檢查</th><th></th></tr></thead>
-    <tbody>${m.rows.map((r,i)=>{ const ek=errK(r); return `<tr class="${r._err?'bad':''}" id="air${i}"><td>${i+1}</td>${AI_COLS.map(c=>`<td class="${ek[c[0]]?'bad-cell':''}">${aiCell(r,i,c[0])}</td>`).join('')}<td class="chk">${r._err?esc(r._err):'✓'}</td><td><button class="rm" data-act="aiRm" data-v="${i}" title="刪除這一列">×</button></td></tr>`; }).join('')}</tbody></table></div>
+    <tbody>${m.rows.map((r,i)=>{ const ek=errK(r); return `<tr class="${r._err?'bad':''}" id="air${i}"><td>${i+1}</td>${AI_COLS.map(c=>`<td class="${ek[c[0]]?'bad-cell':''}">${aiCell(r,i,c[0])}</td>`).join('')}<td class="chk">${r._err?esc(r._err):ic('check','sm')}</td><td><button class="rm" data-act="aiRm" data-v="${i}" title="刪除這一列">×</button></td></tr>`; }).join('')}</tbody></table></div>
     ${projDatalist()}
     <label class="check" style="margin-top:14px"><input type="checkbox" data-bind="m.notify" ${m.notify?'checked':''}> 寄 Email 通知承辦人（每位承辦人只收一封彙整通知）</label>`;
 }
@@ -1321,7 +1345,7 @@ function aiRowChanged(el){
   r[k]=k==='progress'?(el.value===''?'':Math.max(0,Math.min(100,Math.round(+el.value)))):el.value.trim();
   if(k==='due') r._dueDef=false;
   r._err=checkRow('tasks',r);
-  const tr=$('#air'+i); if(tr){ tr.className=r._err?'bad':''; const c=tr.querySelector('.chk'); if(c) c.textContent=r._err||'✓'; if(k==='due'){ const d=tr.querySelector('.ddef'); if(d) d.remove(); } }
+  const tr=$('#air'+i); if(tr){ tr.className=r._err?'bad':''; const c=tr.querySelector('.chk'); if(c){ if(r._err) c.textContent=r._err; else c.innerHTML=ic('check','sm'); } if(k==='due'){ const d=tr.querySelector('.ddef'); if(d) d.remove(); } }
   const ek={assignee:/承辦人|人員表/.test(r._err),content:/工作內容/.test(r._err),due:/日期/.test(r._err)};
   if(tr) tr.querySelectorAll('[data-k]').forEach(x=>x.parentNode.classList.toggle('bad-cell',!!ek[x.dataset.k]));
   const sum=$('#aiSum'); if(sum) sum.outerHTML=aiSummary(m);
@@ -1373,7 +1397,7 @@ function importModalBody(m){
   const show=v=>v==null?'':String(v);
   return `<div class="${bad?'errlist':'oklist'}">${esc(m.file)}：共 ${m.rows.length} 列，可${m.what==='progress'?'更新':'匯入'} <b>${good}</b> 列${skip?`，<b>${skip}</b> 列沒有變更會略過（灰色列）`:''}${bad?`，<b>${bad}</b> 列有問題會略過（粉紅色列）`:''}</div>
     <div class="prev"><table><thead><tr><th>列</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>檢查</th></tr></thead>
-    <tbody>${m.rows.slice(0,200).map(r=>`<tr class="${r._err?'bad':(r._skip?'skip':'')}"><td>${r._row}</td>${cols.map(c=>`<td title="${esc(show(c[0]==='password'&&r[c[0]]?'••••':r[c[0]]))}">${esc(c[0]==='password'&&r[c[0]]?'••••':show(r[c[0]]))}</td>`).join('')}<td>${r._err?esc(r._err):(r._skip?'未變更':'✓')}</td></tr>`).join('')}</tbody></table></div>
+    <tbody>${m.rows.slice(0,200).map(r=>`<tr class="${r._err?'bad':(r._skip?'skip':'')}"><td>${r._row}</td>${cols.map(c=>`<td title="${esc(show(c[0]==='password'&&r[c[0]]?'••••':r[c[0]]))}">${esc(c[0]==='password'&&r[c[0]]?'••••':show(r[c[0]]))}</td>`).join('')}<td>${r._err?esc(r._err):(r._skip?'未變更':ic('check','sm'))}</td></tr>`).join('')}</tbody></table></div>
     ${m.what==='tasks'?`<label class="check" style="margin-top:14px"><input type="checkbox" data-bind="m.notify" ${m.notify?'checked':''}> 寄 Email 通知承辦人（每位承辦人只收一封彙整通知）</label>`:''}`;
 }
 
@@ -1405,7 +1429,7 @@ function calItems(day){
 function calChip(it){
   const c=calState(), showWho=isMgr(S.me)&&!c.who;
   if(it.k==='ev'){ const e=it.e; return `<span class="ci2 ev" title="${esc(e.title)}">${e.start?`<b>${esc(e.start)}</b> `:''}${esc(e.title)}</span>`; }
-  if(it.k==='lv'){ const l=it.l; return `<span class="ci2 lv">🏖 ${esc(l.name)}${l.part==='全天'?'':' '+esc(l.part)}</span>`; }
+  if(it.k==='lv'){ const l=it.l; return `<span class="ci2 lv">${esc(l.name)} 請假${l.part==='全天'?'':' '+esc(l.part)}</span>`; }
   const t=it.t, cls=t.status==='完成'?'done':(isOverdue(t)?'od':(t.status==='待確認'?'rv':'')) ;
   return `<span class="ci2 tk ${cls}" title="${esc(t.assignee+'｜'+t.content)}">${showWho?esc(t.assignee)+'｜':''}${esc(t.content)}</span>`;
 }
@@ -1413,9 +1437,9 @@ function calRow(it){
   const mgr=isMgr(S.me);
   if(it.k==='ev'){ const e=it.e;
     return `<button class="cr ev" data-act="calEv" data-id="${esc(e.id)}"><span class="cr-t">${e.start?esc(e.start)+(e.end?'<br><small>'+esc(e.end)+'</small>':''):'全天'}</span>
-      <span class="cr-b"><b>${esc(e.title)}</b>${e.place?`<small>📍 ${esc(e.place)}</small>`:''}<small>👥 ${esc(e.who)}${e.from!==e.to?'　📆 '+md(e.from)+'～'+md(e.to):''}</small>${e.note?`<small class="nt">${esc(e.note)}</small>`:''}</span></button>`; }
+      <span class="cr-b"><b>${esc(e.title)}</b>${e.place?`<small>${ic('pin','sm')} ${esc(e.place)}</small>`:''}<small>${ic('team','sm')} ${esc(e.who)}${e.from!==e.to?'　'+ic('cal','sm')+' '+md(e.from)+'～'+md(e.to):''}</small>${e.note?`<small class="nt">${esc(e.note)}</small>`:''}</span></button>`; }
   if(it.k==='lv'){ const l=it.l;
-    return `<div class="cr lv"><span class="cr-t">🏖</span><span class="cr-b"><b>${esc(l.name)} 請假</b><small>${esc(l.kind||'請假')}・${esc(l.part)}${l.from!==l.to?'　'+md(l.from)+'～'+md(l.to):''}</small></span></div>`; }
+    return `<div class="cr lv"><span class="cr-t">${ICON.leave}</span><span class="cr-b"><b>${esc(l.name)} 請假</b><small>${esc(l.kind||'請假')}・${esc(l.part)}${l.from!==l.to?'　'+md(l.from)+'～'+md(l.to):''}</small></span></div>`; }
   const t=it.t, cls=ST_CLASS[t.status]||'todo';
   return `<button class="cr tk" data-act="detail" data-id="${t.id}" style="--pc:${projColor(t)}"><span class="cr-t">期限</span>
     <span class="cr-b"><b>${esc(t.content)}</b><small>${mgr?avatar(t.assignee)+esc(t.assignee)+'　':''}${t.project?esc(t.project):'臨時代辦'}</small>
@@ -1435,7 +1459,7 @@ function calHtml(){
   }
   const sel=calItems(c.sel);
   return `<section class="panel cal">
-    <div class="panel-head"><h2>📅 行事曆</h2><div class="head-acts"><button class="btn primary hb" data-act="calNew">＋ 新增行程</button></div></div>
+    <div class="panel-head"><h2>行事曆</h2><div class="head-acts"><button class="btn primary hb" data-act="calNew">＋ 新增行程</button></div></div>
     <div class="cal-bar">
       <div class="cal-nav"><button class="btn" data-act="calMove" data-v="-1" aria-label="上個月">‹</button><b>${c.y} 年 ${c.m} 月</b><button class="btn" data-act="calMove" data-v="1" aria-label="下個月">›</button><button class="btn" data-act="calToday">今天</button>${c.loading?'<span class="spin dark"></span>':''}</div>
       <div class="cal-f">${mgr?`<select class="inp" data-bind="calwho" style="width:auto"><option value="">全部人員</option>${S.people.map(p=>`<option ${c.who===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}
@@ -1586,7 +1610,7 @@ function aiRangeHtml(){
       <div class="pills" style="margin-bottom:6px">${QUICK.map(k=>{ const q=quickRange(k); return `<button class="pill ${q[0]===r.from&&q[1]===r.to?'on':''}" data-act="arQuick" data-v="${k}">${k}</button>`; }).join('')}</div>
       <button class="btn ai" data-act="aiRange" ${r.loading?'disabled':''} style="margin-bottom:2px">${r.loading?'<span class="spin"></span> 分析中…':SPARK+' AI 分析'}</button>
     </div>
-    <div class="range-hint">${days?`📅 分析期間：<b>${mdw(r.from)}</b> ～ <b>${mdw(r.to)}</b>，共 ${days} 天｜對象：<b>${r.who?esc(r.who):'全部員工'}</b>`:'<span style="color:#C23A72">請選擇正確的日期區間（開始日期不能晚於結束日期）</span>'}
+    <div class="range-hint">${days?`分析期間：<b>${mdw(r.from)}</b> ～ <b>${mdw(r.to)}</b>，共 ${days} 天｜對象：<b>${r.who?esc(r.who):'全部員工'}</b>`:'<span style="color:#BE3970">請選擇正確的日期區間（開始日期不能晚於結束日期）</span>'}
       ${r.text&&r.key!==curKey&&days?'<span class="stale">條件已變更，按「AI 分析」重新產生</span>':''}${!r.text&&days&&!r.loading?'<span class="muted">　選好後按「AI 分析」開始</span>':''}</div>
     ${r.text?`<div class="ai-box" style="margin-top:18px"><div class="ai-tag">${SPARK} AI 分析　${esc(r.shownRange||'')}</div>${mdHtml(r.text)}</div>
       <div style="margin-top:10px"><button class="btn sm" data-act="copyAi">複製分析內容</button></div>`:''}
@@ -1640,8 +1664,8 @@ function ring(a,color){
   const arc=(len,off,col,tip)=>len>0?`<circle cx="70" cy="70" r="${r}" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${Math.max(0,len)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)" data-tip="${tip}"/>`:'';
   return `<svg class="ring" viewBox="0 0 140 140" role="img" aria-label="完成度 ${a.rate}%">
     <circle cx="70" cy="70" r="${r}" fill="none" stroke="#EDEDF2" stroke-width="16"/>
-    ${arc(C*d-gap,0,'#14917F','完成 '+a.done+' 件')}
-    ${arc(C*rv-gap,C*d,'#C98A00','待確認 '+a.review+' 件')}
+    ${arc(C*d-gap,0,'#117869','完成 '+a.done+' 件')}
+    ${arc(C*rv-gap,C*d,'#9B6A00','待確認 '+a.review+' 件')}
     <text x="70" y="72" text-anchor="middle" class="n">${a.rate}%</text>
     <text x="70" y="93" text-anchor="middle" class="s">完成度</text></svg>`;
 }
@@ -1650,7 +1674,7 @@ function ringBox(title,a,cls){
     <div>已完成 <b>${a.done}</b> / 共 <b>${a.total}</b> 件</div>
     <div>待主管確認 <b>${a.review}</b> 件</div>
     <div>執行中 <b>${a.active}</b>・未開始 <b>${a.todo}</b></div>
-    <div style="color:${a.od?'#C23A72':'inherit'}">逾期 <b style="color:inherit">${a.od}</b> 件</div></div></div></div>`;
+    <div style="color:${a.od?'#BE3970':'inherit'}">逾期 <b style="color:inherit">${a.od}</b> 件</div></div></div></div>`;
 }
 function stackRow(label,swatch,a,isAvatar){
   const segs=SEG.filter(s=>a[s[0]]>0).map(s=>`<i style="flex:${a[s[0]]};background:${s[2]}" data-tip="${esc(label)}｜${s[1]} ${a[s[0]]} 件（${Math.round(a[s[0]]/a.total*100)}%）"></i>`).join('');
@@ -1680,7 +1704,7 @@ function statsCore(){
   const filters=`<div class="filters"><div class="fgroup"><span class="lbl">期間</span>${fp('period',['全部','本週','本月','近 30 天'])}<span class="muted" style="font-size:12.5px">依指派日期</span></div>
     <div class="fgroup"><span class="lbl">來源</span>${fp('src',['全部','主管交辦','自行新增'])}</div>
     <div class="fgroup"><span class="lbl">承辦人</span><select class="inp" data-bind="sfwho" style="width:auto;padding:6px 10px"><option value="">全部人員</option>${S.people.map(p=>`<option ${S.sf.who===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
-    ${S.sf.who||S.sf.period!=='全部'||S.sf.src!=='全部'?`<div class="fnote">🔍 目前已篩選 ${[S.sf.period!=='全部'?'期間：'+S.sf.period:'',S.sf.src!=='全部'?'來源：'+S.sf.src:'',S.sf.who?'承辦人：'+S.sf.who:''].filter(Boolean).map(c=>`<span class="fc">${esc(c)}</span>`).join('')}<span class="cnt2">共 ${list.length} 件</span><button class="btn sm amber" data-act="clearSf">清除篩選</button></div>`:''}`;
+    ${S.sf.who||S.sf.period!=='全部'||S.sf.src!=='全部'?`<div class="fnote">${ic('search')} 目前已篩選 ${[S.sf.period!=='全部'?'期間：'+S.sf.period:'',S.sf.src!=='全部'?'來源：'+S.sf.src:'',S.sf.who?'承辦人：'+S.sf.who:''].filter(Boolean).map(c=>`<span class="fc">${esc(c)}</span>`).join('')}<span class="cnt2">共 ${list.length} 件</span><button class="btn sm amber" data-act="clearSf">清除篩選</button></div>`:''}`;
   if(!list.length) return `<section class="panel"><div class="panel-head"><h2>統計圖表</h2></div>${filters}<div class="empty">這個期間沒有工作</div></section>`;
   return `<section class="panel">
     <div class="panel-head"><h2>統計圖表</h2></div>${filters}
@@ -1744,7 +1768,7 @@ function renderModal(){
   else if(m.kind==='finish'){
     const cfg={
       submit:['提報完成','送出後由主管確認才算完成','完成說明','例：契約已寄出並通知羅副總','btn amber','送主管確認'],
-      confirm:['確認完成','承辦人：'+(t?t.assignee:''),'確認說明','選填','btn teal','✓ 確認完成'],
+      confirm:['確認完成','承辦人：'+(t?t.assignee:''),'確認說明','選填','btn teal','確認完成'],
       direct:['直接標記完成','承辦人：'+(t?t.assignee:''),'完成說明','選填','btn teal','標記完成'],
       reject:['退回','工作會回到「進行中」，並通知承辦人','退回原因','例：會議紀錄缺第三案討論內容','btn pink','退回']
     }[m.mode];
@@ -1779,24 +1803,24 @@ function renderModal(){
     const p=me(), mgr=isMgr(S.me);
     const row=(go,ic,label,sub,v,cls)=>`<button class="${cls||''}" data-act="moreGo" data-go="${go}" ${v?`data-v="${v}"`:''}><span class="ic">${ic}</span><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
     html=shell(`<span class="more-h">${avatar(p.name)}${esc(p.name)}<span class="role ${mgr?'mgr':''}">${S.isSuper?'管理者':p.role}</span></span>`,'',`<div class="more-list">
-      ${mgr?row('tab','📊','統計圖表','完成度、各專案、各承辦人','stats')+row('tab','👥','人員管理','新增、編輯同仁資料','people')+(S.isSuper?row('tab','⚙️','系統設定','AI、提醒時間','settings'):'')+row('openLeave','🏖','請假','登記自己或同仁的請假'):''}
-      ${row('openExport','📤','匯出 Excel','依日期區間下載工作紀錄')}
-      ${row('openBatch','📥','批次回報','用 Excel 一次更新今日進度')}
-      ${row('myProfile','👤','我的資料','Email、LINE 名稱、密碼')}
-      ${row('logout','🚪','登出','','', 'danger')}
+      ${mgr?row('tab',ICON.chart,'統計圖表','完成度、各專案、各承辦人','stats')+row('tab',ICON.team,'人員管理','新增、編輯同仁資料','people')+(S.isSuper?row('tab',ICON.gear,'系統設定','AI、提醒時間','settings'):'')+row('openLeave',ICON.leave,'請假','登記自己或同仁的請假'):''}
+      ${row('openExport',ICON.upload,'匯出 Excel','依日期區間下載工作紀錄')}
+      ${row('openBatch',ICON.download,'批次回報','用 Excel 一次更新今日進度')}
+      ${row('myProfile',ICON.user,'我的資料','Email、LINE 名稱、密碼')}
+      ${row('logout',ICON.logout,'登出','','', 'danger')}
     </div>`,'');
   }
   else if(m.kind==='teamText'){
-    const opt=(k,label)=>`<button class="pill ${m[k]?'on':''}" data-act="ttOpt" data-v="${k}">${m[k]?'✓ ':''}${label}</button>`;
+    const opt=(k,label)=>`<button class="pill ${m[k]?'on':''}" data-act="ttOpt" data-v="${k}">${m[k]?ic('check','sm')+' ':''}${label}</button>`;
     const ppl=S.people.map(p=>({p,n:teamTasks(p.name,m).length}));
     html=shell('代辦文字清單','依每位同仁在系統上回報的最新進度產出，可直接貼到 LINE 群組',`
       <div class="field"><label>要列出的同仁<span class="opt">點一下加入／移除</span><span class="as-tools"><button class="lnk" data-act="ttAll" data-v="1">全選</button><button class="lnk" data-act="ttAll" data-v="">只選員工</button></span></label>
-        <div class="pills">${ppl.map(x=>`<button class="pill who-pill ${!m.off[x.p.name]&&x.n?'on':''} ${x.n?'':'zero'}" data-act="ttWho" data-v="${esc(x.p.name)}" ${x.n?'':'disabled title="沒有未完成的工作"'}><span class="av" style="background:${personColor(x.p.name)}">${esc(x.p.name.slice(0,1))}</span>${esc(x.p.name)}${x.p.role==='主管'?' 👑':''}<span class="n">${x.n}</span></button>`).join('')}</div></div>
-      <div class="rep-sec" style="margin-top:16px">文字清單<span class="opt" id="ttCnt" style="font-weight:400;color:var(--faint);font-size:12.5px">${m.np} 人、${m.nt} 件｜可直接修改</span><button class="btn sm" data-act="ttAdv" style="margin-left:auto">⚙ 調整內容 ${m.adv?'▴':'▾'}</button></div>
+        <div class="pills">${ppl.map(x=>`<button class="pill who-pill ${!m.off[x.p.name]&&x.n?'on':''} ${x.n?'':'zero'}" data-act="ttWho" data-v="${esc(x.p.name)}" ${x.n?'':'disabled title="沒有未完成的工作"'}><span class="av" style="background:${personColor(x.p.name)}">${esc(x.p.name.slice(0,1))}</span>${esc(x.p.name)}${x.p.role==='主管'?' '+ic('crown','sm'):''}<span class="n">${x.n}</span></button>`).join('')}</div></div>
+      <div class="rep-sec" style="margin-top:16px">文字清單<span class="opt" id="ttCnt" style="font-weight:400;color:var(--faint);font-size:12.5px">${m.np} 人、${m.nt} 件｜可直接修改</span><button class="btn sm" data-act="ttAdv" style="margin-left:auto">${ic('sliders')}調整內容 ${m.adv?'▴':'▾'}</button></div>
       ${m.adv?`<div class="tt-adv"><div class="field"><label>要包含</label><div class="pills">${opt('latest','最新回報與進度 %')}${opt('status','狀態註記（等待、暫停、逾期）')}${opt('link','連結')}${opt('done','今天已完成的工作')}</div></div>
       <div class="field" style="margin-top:12px"><label>開頭文字</label><input class="inp" data-bind="m.head" value="${esc(m.head)}" placeholder="${esc(TT_HEAD)}"></div></div>`:''}
       <textarea class="inp report-text" id="ttText" data-bind="m.text" style="min-height:260px">${esc(m.text)}</textarea>`,
-      `<button class="btn" data-act="closeModal">關閉</button>${navigator.share?'<button class="btn" data-act="ttShare">📤 分享</button>':''}<button class="btn primary" data-act="ttCopy">複製文字</button>`,true);
+      `<button class="btn" data-act="closeModal">關閉</button>${navigator.share?'<button class="btn" data-act="ttShare">'+ic('upload')+'分享</button>':''}<button class="btn primary" data-act="ttCopy">複製文字</button>`,true);
   }
   else if(m.kind==='leave'){
     const mgr=isMgr(S.me), half=m.part!=='全天';
@@ -1821,7 +1845,7 @@ function renderModal(){
       <div class="field" style="margin-top:12px"><label>時段</label><div class="pills">${['全天','上午','下午'].map(v=>`<button class="pill ${m.part===v?'on':''}" data-act="lvPart" data-v="${v}">${v}</button>`).join('')}</div></div>
       <div class="field" style="margin-top:12px"><label>假別</label><div class="pills">${kinds.map(v=>`<button class="pill ${m.lk===v?'on':''}" data-act="lvKind" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
       <div class="field" style="margin-top:12px"><label>原因<span class="opt">選填</span></label><input class="inp" data-bind="m.reason" value="${esc(m.reason||'')}" maxlength="200" placeholder="例如：家中有事、看診"></div>
-      <div class="form-foot" style="margin-top:14px"><span class="muted" style="font-size:12.5px">${mgr&&m.name!==S.me?`將幫 <b>${esc(m.name)}</b> 登記`:''}</span><button class="btn primary" data-act="submitLeave" ${m.saving?'disabled':''}>${m.saving?'<span class="spin"></span> 登記中…':'🏖 登記請假'}</button></div>
+      <div class="form-foot" style="margin-top:14px"><span class="muted" style="font-size:12.5px">${mgr&&m.name!==S.me?`將幫 <b>${esc(m.name)}</b> 登記`:''}</span><button class="btn primary" data-act="submitLeave" ${m.saving?'disabled':''}>${m.saving?'<span class="spin"></span> 登記中…':ic('leave')+'登記請假'}</button></div>
       <div class="lv-list">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>${mgr?'請假紀錄':'我的請假'}</b>
           ${mgr?`<select class="inp" style="width:auto;padding:4px 8px" data-bind="m.who"><option value="">全部人員</option>${S.people.map(p=>`<option ${m.who===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}
@@ -1839,7 +1863,7 @@ function renderModal(){
         ${mgr?`<div class="field"><label>人員</label><select class="inp" data-bind="m.who"><option value="">全部人員</option>${S.people.map(p=>`<option ${m.who===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`:''}
       </div>
       <div class="pills" style="margin-top:12px">${QUICK.map(k=>{ const q=quickRange(k); return `<button class="pill ${q[0]===m.from&&q[1]===m.to?'on':''}" data-act="exQuick" data-v="${k}">${k}</button>`; }).join('')}</div>
-      <div class="range-hint">${days?`📅 ${mdw(m.from)} ～ ${mdw(m.to)}，共 ${days} 天｜${mgr?(m.who?esc(m.who):'全部人員'):esc(S.me)}`:'<span style="color:#C23A72">請選擇正確的日期區間</span>'}</div>
+      <div class="range-hint">${days?`${mdw(m.from)} ～ ${mdw(m.to)}，共 ${days} 天｜${mgr?(m.who?esc(m.who):'全部人員'):esc(S.me)}`:'<span style="color:#BE3970">請選擇正確的日期區間</span>'}</div>
       <div class="note" style="margin-top:14px">Excel 內容：<b>每日明細</b>（每天每一筆回報）、<b>每日彙整</b>（每人每天的回報數、是否寄日報）、<b>工作清單</b>（區間內的工作與目前狀態）、<b>日報</b>、<b>請假</b>，以及<b>每天一個工作表</b>。${mgr?'':'<br>員工只能匯出自己的資料。'}</div>`,
       cancel+`<button class="btn primary" data-act="doExport" ${days&&!m.loading?'':'disabled'}>${m.loading?'<span class="spin"></span> 產生中…':'下載 Excel'}</button>`,true);
   }
@@ -1860,9 +1884,9 @@ function renderModal(){
       <dl class="kv"><dt>寄件人</dt><dd>${esc(r.myEmail)}（你自己的 Gmail）</dd><dt>收件人</dt><dd>${esc(r.to.join('、'))}</dd><dt>主旨</dt><dd>${esc(r.subject)}</dd></dl>
       ${r.noMail&&r.noMail.length?`<div class="note" style="margin-top:12px;background:var(--amber-soft);color:var(--amber-ink)">直屬主管 ${esc(r.noMail.join('、'))} 還沒有設定 Email，這次不會收到，請通知管理者補上。</div>`:''}
       <ol class="mail-steps"><li>按下「複製內容並開啟 Gmail」</li><li>Gmail 撰寫視窗打開後，在<b>內文按 Ctrl+V</b>（手機長按→貼上），表格格式會一起貼上</li><li>確認後按 Gmail 的「傳送」</li></ol>
-      ${m.opened?`<div class="${m.copied?'oklist':'errlist'}" style="margin-top:10px">${m.copied?'✓ 已複製日報內容並開啟 Gmail，到內文貼上就好。沒有跳出視窗的話，請允許瀏覽器開啟彈出視窗後再按一次。':'複製沒有成功，請按「再複製一次」或「複製純文字」後再貼上。'}</div>`:''}
+      ${m.opened?`<div class="${m.copied?'oklist':'errlist'}" style="margin-top:10px">${m.copied?'已複製日報內容並開啟 Gmail，到內文貼上就好。沒有跳出視窗的話，請允許瀏覽器開啟彈出視窗後再按一次。':'複製沒有成功，請按「再複製一次」或「複製純文字」後再貼上。'}</div>`:''}
       <div class="mail-prev">${r.html}</div>`,
-      `<a class="btn left" href="${esc(mailto)}" target="_blank" rel="noopener">用其他郵件程式</a><button class="btn" data-act="copyPlain">複製純文字</button><button class="btn" data-act="copyReport">再複製一次</button><button class="btn primary" data-act="openGmail">📋 複製內容並開啟 Gmail</button>`,true);
+      `<a class="btn left" href="${esc(mailto)}" target="_blank" rel="noopener">用其他郵件程式</a><button class="btn" data-act="copyPlain">複製純文字</button><button class="btn" data-act="copyReport">再複製一次</button><button class="btn primary" data-act="openGmail">${ic('clip')}複製內容並開啟 Gmail</button>`,true);
   }
   else if(m.kind==='event'){
     const ro=!m.canEdit, wsel=m.who||[];
@@ -1877,7 +1901,7 @@ function renderModal(){
       ${m.allDay?'':`<div class="ev-time" style="margin-top:10px"><div class="field"><label>開始時間</label><input class="inp" type="time" data-bind="m.start" value="${esc(m.start)}" ${ro?'disabled':''}></div>
         <div class="field"><label>結束時間<span class="opt">選填</span></label><input class="inp" type="time" data-bind="m.end" value="${esc(m.end)}" ${ro?'disabled':''}></div></div>`}
       <div class="field" style="margin-top:14px"><label>地點<span class="opt">選填</span></label><input class="inp" data-bind="m.place" value="${esc(m.place)}" placeholder="例：本院 3F 會議室、線上" ${ro?'disabled':''}></div>
-      <div class="field" style="margin-top:14px"><label>參與者</label><div class="pills">${wp('全員','👥 全員')}${S.people.map(p=>wp(p.name)).join('')}</div></div>
+      <div class="field" style="margin-top:14px"><label>參與者</label><div class="pills">${wp('全員',ic('team','sm')+' 全員')}${S.people.map(p=>wp(p.name)).join('')}</div></div>
       <div class="field" style="margin-top:14px"><label>說明<span class="opt">選填</span></label><textarea class="inp" data-bind="m.note" ${ro?'disabled':''}>${esc(m.note)}</textarea></div>`,
       ro?`<button class="btn" data-act="closeModal">關閉</button>`
         :(m.id?(m.confirmDel?`<button class="btn danger left" data-act="evDel">確定刪除？</button>`:`<button class="btn pink left" data-act="evDel">刪除</button>`):'')+`<button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="evSave" ${m.saving?'disabled':''}>${m.saving?'<span class="spin"></span> 儲存中…':'儲存'}</button>`,true);
@@ -1897,7 +1921,7 @@ function renderModal(){
   else if(m.kind==='import'&&m.ai){
     const good=m.rows.filter(r=>!r._err).length;
     html=shell(`${SPARK} AI 整理結果（確認後匯入）`,'每一格都可以直接修改；有問題的列會標成粉紅色，修正後就能匯入',aiImportBody(m),
-      `<button class="btn left" data-act="aiBack">← 修改文字</button><button class="btn" data-act="aiXlsx">📥 下載 Excel</button><button class="btn primary" id="aiGo" data-act="doImport" ${good?'':'disabled'}>匯入 ${good} 件</button>`,true);
+      `<button class="btn left" data-act="aiBack">← 修改文字</button><button class="btn" data-act="aiXlsx">${ic('download')}下載 Excel</button><button class="btn primary" id="aiGo" data-act="doImport" ${good?'':'disabled'}>匯入 ${good} 件</button>`,true);
   }
   else if(m.kind==='import'){
     const n=m.rows.filter(r=>!r._err).length;
@@ -1937,22 +1961,22 @@ function renderModal(){
        <textarea class="inp report-text" id="repText" data-bind="m.text" style="min-height:220px">${esc(m.text)}</textarea>
        <div class="note" style="margin-top:14px">寄出後，主管收到的日報會附上工作明細表格。請先在系統上把每件工作的進度更新好再寄出。${S.aiEnabled?'（AI 摘要不放在信裡，主管可以在系統上查看）':''}</div>
        <div class="rep-sec"><span class="n">2</span>工作明細表格<span class="opt" style="font-weight:400;color:var(--faint);font-size:12.5px">寄出時依系統最新進度自動附上（${m.count} 件）</span></div>`+
-      (S.myEmail?`<div class="note" style="margin-top:14px">📮 日報會從<b>你自己的信箱（${esc(S.myEmail)}）</b>寄出：按下按鈕後系統會準備好內容，再打開你的 Gmail 撰寫視窗。</div>`
-        :`<div class="note" style="margin-top:14px;background:var(--pink-soft);color:#A2275C">⚠ 你還沒有設定 Email，無法寄出日報。請先填寫你自己的信箱：</div>
+      (S.myEmail?`<div class="note" style="margin-top:14px">日報會從<b>你自己的信箱（${esc(S.myEmail)}）</b>寄出：按下按鈕後系統會準備好內容，再打開你的 Gmail 撰寫視窗。</div>`
+        :`<div class="note" style="margin-top:14px;background:var(--pink-soft);color:#A2275C">${ic('alert')} 你還沒有設定 Email，無法寄出日報。請先填寫你自己的信箱：</div>
           <div style="display:flex;gap:8px;margin-top:8px"><input class="inp" type="email" data-bind="m.myEmail" value="${esc(m.myEmail||'')}" placeholder="例：yourname@gmail.com"><button class="btn primary" data-act="saveMyEmail">儲存</button></div>`),
       `<button class="btn" data-act="closeModal">關閉</button><button class="btn primary" data-act="sendReport" ${m.sending||!S.myEmail?'disabled':''}>${m.sending?'<span class="spin"></span> 準備中…':'用我的信箱寄出日報'}</button>`,true);
   }
   else if(m.kind==='detail' && t){
     const kv=[['編號','#'+t.id],['類型',t.type],['來源',t.source],['專案',t.project||'—'],['承辦人',t.assignee],['負責主管',t.owner||'—'],['狀態',t.status+(t.waitingFor&&t.status==='等待外部'?'（'+t.waitingFor+'）':'')],
       ['進度',hasProg(t)?t.progress+'%':'—'],['需完成日期',t.due||'—'],['指派時間',t.assignedAt||'—'],['開始時間',t.startedAt||'—'],['提報時間',t.submittedAt||'—'],['完成時間',t.doneAt||'—']];
-    if(isMgr(S.me)) kv.push(['完成通知',t.notifyDone?'🔔 員工提報完成時寄信通知':'不寄信（在待確認清單查看）']);
+    if(isMgr(S.me)) kv.push(['完成通知',t.notifyDone?ic('bell','sm')+' 員工提報完成時寄信通知':'不寄信（在待確認清單查看）']);
     if(t.link) kv.push(['連結',`<a href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.link)}</a>`]);
     const hist=m.history==null?'<div style="color:var(--faint);font-size:13.5px">載入中…</div>':
       (m.history.length?m.history.map(h=>`<div class="h-item"><span class="t">${esc(h.time.slice(5))}</span><span><b>${esc(h.actor)}</b>｜${esc(h.status)}${h.progress!==''&&h.progress!=null?' '+h.progress+'%':''}${h.source&&h.source!=='網頁'?`<span class="src">${esc(h.source)}</span>`:''}${h.content?'<br>'+esc(h.content):''}</span></div>`).join(''):'<div style="color:var(--faint);font-size:13.5px">尚無紀錄</div>');
-    const foot=isMgr(S.me)?`<button class="btn pink left" data-act="askDelete" data-id="${t.id}">刪除</button>${t.status!=='完成'?`<label class="check" style="margin-right:auto;color:var(--ink)"><input type="checkbox" data-act="toggleNotify" data-id="${t.id}" ${t.notifyDone?'checked':''}> 🔔 員工提報完成時寄信通知我</label>`:''}<button class="btn" data-act="closeModal">關閉</button>`:'';
+    const foot=isMgr(S.me)?`<button class="btn pink left" data-act="askDelete" data-id="${t.id}">刪除</button>${t.status!=='完成'?`<label class="check" style="margin-right:auto;color:var(--ink)"><input type="checkbox" data-act="toggleNotify" data-id="${t.id}" ${t.notifyDone?'checked':''}> ${ic('bell','sm')} 員工提報完成時寄信通知我</label>`:''}<button class="btn" data-act="closeModal">關閉</button>`:'';
     html=shell(esc(t.content),t.project?esc(t.project):'臨時代辦',
       `<dl class="kv">${kv.map(r=>`<dt>${r[0]}</dt><dd>${r[0]==='連結'?r[1]:esc(r[1])}</dd>`).join('')}</dl>
-       ${t.latest?`<div style="margin-top:14px;background:${hexA(dc,.08)};border-left:3px solid ${dc};border-radius:4px;padding:10px 12px;font-size:14px">${esc(t.latest)}</div>`:''}
+       ${t.latest?`<div style="margin-top:14px;background:${hexA(dc,.08)};border:1px solid ${hexA(dc,.22)};border-radius:6px;padding:10px 12px;font-size:14px">${esc(t.latest)}</div>`:''}
        <div class="hist"><h4>回報歷程</h4>${hist}</div>`,foot,true);
   }
   root.innerHTML=html;
@@ -1971,9 +1995,9 @@ const A = {
   calToday(){ const c=calState(); c.y=+S.today.slice(0,4); c.m=+S.today.slice(5,7); c.sel=S.today; render(); },
   calSel(el){ const c=calState(), d=el.dataset.v; c.sel=d; if(d.slice(0,7)!==c.y+'-'+pad2(c.m)){ c.y=+d.slice(0,4); c.m=+d.slice(5,7); render(); return; } $('#main').innerHTML=calHtml(); if(window.innerWidth<=1000){ const a=document.querySelector('.cal-day'); if(a) a.scrollIntoView({behavior:'smooth',block:'start'}); } },
   calShow(el){ const c=calState(), k=el.dataset.v; c.show[k]=!c.show[k]; if(k==='done'&&c.show.done) c.show.tk=true; $('#main').innerHTML=calHtml(); },
-  calNew(el){ const d=(el&&el.dataset&&el.dataset.v)||calState().sel||S.today; S.modal={kind:'event',color:'#8A55D6',canEdit:true,title:'',from:d,to:'',allDay:false,start:'09:30',end:'',place:'',who:[S.me],note:''}; renderModal(); },
+  calNew(el){ const d=(el&&el.dataset&&el.dataset.v)||calState().sel||S.today; S.modal={kind:'event',color:'#844DD4',canEdit:true,title:'',from:d,to:'',allDay:false,start:'09:30',end:'',place:'',who:[S.me],note:''}; renderModal(); },
   calEv(el){ const e=((calState().data||{}).events||[]).find(x=>x.id===el.dataset.id); if(!e) return;
-    S.modal={kind:'event',color:'#8A55D6',id:e.id,by:e.by,canEdit:isMgr(S.me)||e.by===S.me,title:e.title,from:e.from,to:e.to!==e.from?e.to:'',allDay:!e.start,start:e.start||'09:30',end:e.end,place:e.place,who:e.who==='全員'?['全員']:supArr(e.who),note:e.note}; renderModal(); },
+    S.modal={kind:'event',color:'#844DD4',id:e.id,by:e.by,canEdit:isMgr(S.me)||e.by===S.me,title:e.title,from:e.from,to:e.to!==e.from?e.to:'',allDay:!e.start,start:e.start||'09:30',end:e.end,place:e.place,who:e.who==='全員'?['全員']:supArr(e.who),note:e.note}; renderModal(); },
   evWho(el){ const m=S.modal, n=el.dataset.v; let w=(m.who||[]).slice();
     if(n==='全員') w=w.indexOf('全員')>=0?[]:['全員']; else { w=w.filter(x=>x!=='全員'); w=w.indexOf(n)>=0?w.filter(x=>x!==n):w.concat(n); }
     m.who=w; renderModal(); },
@@ -1993,7 +2017,7 @@ const A = {
     const m=S.modal; if(!m.confirmDel){ m.confirmDel=true; return renderModal(); }
     api('api_deleteEvent',S.token,m.id).then(()=>{ S.modal=null; renderModal(); toast('已刪除行程'); calReload(); }).catch(onErr);
   },
-  openMore(){ S.modal={kind:'more',color:'#8A55D6'}; renderModal(); },
+  openMore(){ S.modal={kind:'more',color:'#844DD4'}; renderModal(); },
   moreGo(el,e){ S.modal=null; renderModal(); const fn=A[el.dataset.go]; if(fn) fn(el,e); },
   fOpen(){ S.fOpen=true; render(); },
   fDone(){ S.fOpen=false; render(); },
@@ -2018,7 +2042,7 @@ const A = {
     catch(err){ copyText(t,'無法開啟分享，已改為複製文字'); }
   },
   openLeave(){
-    S.modal={kind:'leave',color:'#E0791F',list:null,name:S.me,from:S.today,to:S.today,part:'全天',lk:'特休',reason:'',who:'',confirmDel:null}; renderModal();
+    S.modal={kind:'leave',color:'#B16018',list:null,name:S.me,from:S.today,to:S.today,part:'全天',lk:'特休',reason:'',who:'',confirmDel:null}; renderModal();
     api('api_leaves',S.token).then(r=>{ if(S.modal&&S.modal.kind==='leave'){ S.modal.list=r.leaves; S.modal.kinds=r.kinds; renderModal(); } }).catch(onErr);
   },
   lvQuick(el){ const d=el.dataset.v==='明天'?addDays(S.today,1):S.today; S.modal.from=d; S.modal.to=d; renderModal(); },
@@ -2039,7 +2063,7 @@ const A = {
     if(m.confirmDel!==id){ m.confirmDel=id; return renderModal(); }
     api('api_deleteLeave',S.token,id).then(r=>{ applyData(r.data); m.list=r.leaves; m.confirmDel=null; render(); toast('已刪除請假'); calReload(); }).catch(onErr);
   },
-  openExport(){ const q=quickRange('本週'); S.modal={kind:'export',from:q[0],to:q[1],who:'',color:'#14917F'}; renderModal(); },
+  openExport(){ const q=quickRange('本週'); S.modal={kind:'export',from:q[0],to:q[1],who:'',color:'#117869'}; renderModal(); },
   exQuick(el){ const q=quickRange(el.dataset.v); S.modal.from=q[0]; S.modal.to=q[1]; renderModal(); },
   doExport(){
     const m=S.modal; if(!xlsxReady()) return;
@@ -2100,7 +2124,7 @@ const A = {
   submitDelete(){ run('api_delete',[S.modal.id],'已刪除'); },
   tpl(el){ downloadTemplate(el.dataset.v); },
   pickFile(el){ if(el.dataset.v==='people'&&!S.admin){ loadAdmin().then(()=>pickFile('people')); return; } pickFile(el.dataset.v); },
-  openAiText(){ S.modal={kind:'aiText',color:'#8A55D6',text:load('dtt.aitext')||'',defDue:addDays(S.today,7)}; renderModal(); setTimeout(()=>{ const t=document.querySelector('.ai-text'); if(t) t.focus(); },50); },
+  openAiText(){ S.modal={kind:'aiText',color:'#844DD4',text:load('dtt.aitext')||'',defDue:addDays(S.today,7)}; renderModal(); setTimeout(()=>{ const t=document.querySelector('.ai-text'); if(t) t.focus(); },50); },
   aiDue(el){ S.modal.defDue=addDays(S.today,+el.dataset.v); renderModal(); },
   aiParse(){
     const m=S.modal, text=String(m.text||'').trim();
@@ -2111,14 +2135,14 @@ const A = {
       if(S.modal!==m) return;
       const rows=aiPrepRows(res.rows||[],m.defDue);
       if(!rows.length){ m.loading=false; renderModal(); return toast('沒有整理出任何工作，請確認文字內容',true); }
-      S.modal={kind:'import',what:'tasks',ai:true,rows,file:'AI 整理結果',model:res.model||(S.aiEnabled&&!IS_DEMO?'':'簡易規則'),notify:false,color:'#8A55D6',src:{text,defDue:m.defDue}};
+      S.modal={kind:'import',what:'tasks',ai:true,rows,file:'AI 整理結果',model:res.model||(S.aiEnabled&&!IS_DEMO?'':'簡易規則'),notify:false,color:'#844DD4',src:{text,defDue:m.defDue}};
       renderModal();
     };
     if(!S.aiEnabled&&!IS_DEMO) return done({rows:ruleParse(text),model:'簡易規則'});
     m.loading=true; renderModal();
     api('api_aiParseTasks',S.token,text,m.defDue).then(done).catch(err=>{ m.loading=false; if(S.modal===m) renderModal(); onErr(err); });
   },
-  aiBack(){ const s=S.modal.src||{}; S.modal={kind:'aiText',color:'#8A55D6',text:s.text||'',defDue:s.defDue||addDays(S.today,7)}; renderModal(); },
+  aiBack(){ const s=S.modal.src||{}; S.modal={kind:'aiText',color:'#844DD4',text:s.text||'',defDue:s.defDue||addDays(S.today,7)}; renderModal(); },
   aiRm(el){ const m=S.modal; m.rows.splice(+el.dataset.v,1); if(!m.rows.length){ A.aiBack(); return; } renderModal(); },
   aiXlsx(){
     if(!xlsxReady()) return;
@@ -2143,8 +2167,8 @@ const A = {
       render();
     }).catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
-  newPerson(){ S.modal={kind:'person',original:'',name:'',role:'員工',email:'',line:'',account:'',password:'',supervisor:'',gender:'',color:'#8A55D6'}; renderModal(); },
-  editPerson(el){ const p=S.admin.find(x=>x.name===el.dataset.v); S.modal={kind:'person',original:p.name,name:p.name,role:p.role,isSuperTarget:!!p.super,email:p.email,line:p.line,account:p.account,password:'',supervisor:p.supervisor||'',gender:p.gender||'',color:'#8A55D6'}; renderModal(); },
+  newPerson(){ S.modal={kind:'person',original:'',name:'',role:'員工',email:'',line:'',account:'',password:'',supervisor:'',gender:'',color:'#844DD4'}; renderModal(); },
+  editPerson(el){ const p=S.admin.find(x=>x.name===el.dataset.v); S.modal={kind:'person',original:p.name,name:p.name,role:p.role,isSuperTarget:!!p.super,email:p.email,line:p.line,account:p.account,password:'',supervisor:p.supervisor||'',gender:p.gender||'',color:'#844DD4'}; renderModal(); },
   toggleSup(el){ const a=supArr(S.modal.supervisor), n=el.dataset.v, i=a.indexOf(n); if(i>=0) a.splice(i,1); else a.push(n); S.modal.supervisor=a.join('、'); renderModal(); },
   personGender(el){ S.modal.gender=el.dataset.v; renderModal(); },
   personRole(el){ S.modal.role=el.dataset.v; renderModal(); },
@@ -2157,14 +2181,14 @@ const A = {
       .then(res=>{ document.body.classList.remove('busy'); S.admin=res.people; applyData(res.data); S.modal=null; render(); toast('已儲存'); })
       .catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
-  askDelPerson(el){ S.modal={kind:'delPerson',name:el.dataset.v,color:'#E0508A'}; renderModal(); },
+  askDelPerson(el){ S.modal={kind:'delPerson',name:el.dataset.v,color:'#D92B71'}; renderModal(); },
   doDelPerson(){
     document.body.classList.add('busy');
     api('api_deletePerson',S.token,S.modal.name)
       .then(res=>{ document.body.classList.remove('busy'); S.admin=res.people; applyData(res.data); S.modal=null; render(); toast('已刪除'); })
       .catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
-  addTask(){ const mg=managers(); S.modal={kind:'add',color:'#8A55D6',type:'專案執行',project:'',content:'',due:'',link:'',owner:mg[0]?mg[0].name:''}; renderModal(); },
+  addTask(){ const mg=managers(); S.modal={kind:'add',color:'#844DD4',type:'專案執行',project:'',content:'',due:'',link:'',owner:mg[0]?mg[0].name:''}; renderModal(); },
   addType(el){ S.modal.type=el.dataset.v; renderModal(); },
   submitAdd(){
     const m=S.modal;
