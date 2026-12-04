@@ -687,6 +687,81 @@ button.tile.on,button.tile.c-n.on,button.tile.c-blue.on,button.tile.c-purple.on,
 .btn.danger{background:var(--pink);border-color:var(--pink)}
 .h-item .src{color:var(--muted);background:var(--gray-soft)}
 .login .brand{color:var(--ink)} .login .mark{background:var(--shell);color:#fff}
+
+/* ═════════ 可切換的外觀主題（預設＝深藍） ═════════ */
+/* 主題：concrete */
+html[data-theme=concrete]{--shell:#2A2B2B;--shell-2:#3A3B3B;--shell-ink:#C6C8C8;--bg:#E2E3E1;--panel:#F6F6F5;--line:#D0D2CF;--line-2:#B9BCB8;--ink:#1D1E1E;--muted:#535654;--faint:#575A58;--gray-soft:#ECEDEB;--track:#D3D5D2;--blue-soft:#ECEFF4}
+html[data-theme=concrete] body{font-size:15px}
+html[data-theme=concrete] .mark{background:#C2581C!important;color:#fff!important}
+html[data-theme=concrete] .tab.on{background:var(--bg)!important;box-shadow:inset 0 3px 0 #C2581C}
+html[data-theme=concrete] .tab.on .ic{color:#C2581C!important}
+html[data-theme=concrete] .btn.primary{background:#2B2A27;border-color:#2B2A27}
+html[data-theme=concrete] .btn.primary:hover{background:#000}
+html[data-theme=concrete] .btn.purple{background:#fff;border-color:var(--line-2);color:var(--ink)}
+html[data-theme=concrete] .pill.on,html[data-theme=concrete] .seg .on,html[data-theme=concrete] .vt .on{background:#2B2A27!important;border-color:#2B2A27!important;color:#fff!important}
+html[data-theme=concrete] button.tile.on,html[data-theme=concrete] button.tile.c-n.on,html[data-theme=concrete] button.tile.c-wait.on,html[data-theme=concrete] button.tile.c-amber.on,html[data-theme=concrete] button.tile.c-pink.on,html[data-theme=concrete] button.tile.c-teal.on{background:#FFF!important;border-color:#C2581C!important;box-shadow:inset 0 0 0 1px #C2581C;color:var(--ink)!important}
+html[data-theme=concrete] .tile,html[data-theme=concrete] .tile.c-n,html[data-theme=concrete] .tile.c-wait,html[data-theme=concrete] .tile.c-pink,html[data-theme=concrete] .tile.c-teal,html[data-theme=concrete] .tile.c-amber{background:var(--panel)!important;border-radius:2px}
+html[data-theme=concrete] .card{background:var(--panel);border-radius:2px;border-color:var(--line)}
+html[data-theme=concrete] .viz{position:relative;background:#E6E7E4!important;overflow:hidden}
+html[data-theme=concrete] .viz::before{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--fill,0%);background:#D3D5D1;transition:height .4s}
+html[data-theme=concrete] .viz>*{position:relative}
+html[data-theme=concrete] .ptag{border-radius:2px}
+html[data-theme=concrete] .side .search,html[data-theme=concrete] .inp,html[data-theme=concrete] .ci,html[data-theme=concrete] select{border-radius:2px!important}
+/* 主題：paper */
+html[data-theme=paper]{--shell:#FFFFFF;--shell-2:#F3F3F1;--shell-ink:#47484A;--bg:#F3F4F2;--panel:#FFFFFF;--line:#DEDFDB;--line-2:#C7C9C4;--ink:#1C1C1B;--muted:#55575A;--faint:#5A5C5F;--gray-soft:#EEEFEC;--track:#E1E2DE;--blue:#1F3D66;--blue-2:#6E86AB;--blue-soft:#E9EEF5}
+html[data-theme=paper] h1,html[data-theme=paper] h2,html[data-theme=paper] h3,html[data-theme=paper] .brand,html[data-theme=paper] .sec-title,html[data-theme=paper] .panel-head h2,html[data-theme=paper] .big,html[data-theme=paper] .tile .v{font-family:'Noto Serif TC','Source Han Serif TC','PMingLiU','MingLiU',serif!important}
+html[data-theme=paper] .topbar{background:var(--shell)!important;color:var(--ink)!important;border-bottom:3px double #B8321F!important}
+html[data-theme=paper] .brand{color:var(--ink)!important}
+html[data-theme=paper] .mark{background:#B8321F!important;color:#fff!important;border-radius:3px}
+html[data-theme=paper] .who{border-color:var(--line-2)!important;color:var(--ink)!important}
+html[data-theme=paper] .role,html[data-theme=paper] .role.mgr{background:var(--gray-soft)!important;color:var(--muted)!important}
+html[data-theme=paper] .out{border-color:var(--line-2)!important;color:var(--muted)!important}
+html[data-theme=paper] .out:hover{color:var(--ink)!important;border-color:var(--ink)!important}
+html[data-theme=paper] .tab{color:var(--muted)!important}
+html[data-theme=paper] .tab:hover{background:var(--shell-2)!important;color:var(--ink)!important}
+html[data-theme=paper] .tab.on{background:var(--bg)!important;border-color:var(--line) var(--line) var(--bg)!important;color:var(--ink)!important}
+html[data-theme=paper] .tab .badge{background:var(--gray-soft)!important;color:var(--muted)!important}
+html[data-theme=paper] .btn.primary{background:#1F3D66;border-color:#1F3D66}
+html[data-theme=paper] .btn.purple{background:#fff;border-color:var(--line-2);color:#1F3D66}
+html[data-theme=paper] .tile,html[data-theme=paper] .tile.c-n,html[data-theme=paper] .tile.c-wait,html[data-theme=paper] .tile.c-pink,html[data-theme=paper] .tile.c-teal,html[data-theme=paper] .tile.c-amber{background:var(--panel)!important;border-radius:3px}
+html[data-theme=paper] .card{background:var(--panel);border-radius:3px}
+html[data-theme=paper] .viz{background:var(--panel)!important;border-bottom:1px dashed var(--line-2)}
+html[data-theme=paper] .card.is-done .viz-top::after,html[data-theme=paper] .card.st-done .viz-top::after{content:'核';position:absolute;right:78px;top:-2px;width:40px;height:40px;border:2.5px solid #B8321F;border-radius:50%;color:#B8321F;font:700 20px/35px 'Noto Serif TC','PMingLiU',serif;text-align:center;transform:rotate(-12deg);opacity:.9}
+html[data-theme=paper] .viz-top{position:relative}
+html[data-theme=paper] .login-wrap{background:var(--bg)!important}
+html[data-theme=paper] .login{border:1px solid var(--line)!important;box-shadow:none!important;border-top:3px double #B8321F!important;border-radius:0!important}
+/* 主題：plain */
+html[data-theme=plain]{--shell:#FFFFFF;--shell-2:#F3F4F6;--shell-ink:#4B5563;--bg:#FFFFFF;--panel:#FFFFFF;--line:#E5E7EB;--line-2:#D1D5DB;--ink:#111827;--muted:#4B5563;--faint:#5B6473;--gray-soft:#F3F4F6;--track:#E5E7EB;--blue:#4F46E5;--blue-2:#8B85F0;--blue-soft:#EEF0FF}
+html[data-theme=plain] .topbar{background:#fff!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important}
+html[data-theme=plain] .brand{color:var(--ink)!important}
+html[data-theme=plain] .mark{background:#4F46E5!important;color:#fff!important}
+html[data-theme=plain] .who{border-color:var(--line)!important;color:var(--ink)!important}
+html[data-theme=plain] .role,html[data-theme=plain] .role.mgr{background:var(--gray-soft)!important;color:var(--muted)!important}
+html[data-theme=plain] .out{border-color:var(--line)!important;color:var(--muted)!important}
+html[data-theme=plain] .tab{color:var(--muted)!important;border-radius:6px!important}
+html[data-theme=plain] .tab:hover{background:var(--gray-soft)!important;color:var(--ink)!important}
+html[data-theme=plain] .tab.on{background:transparent!important;border-color:transparent!important;color:var(--ink)!important;box-shadow:inset 0 -2px 0 #4F46E5;border-radius:0!important}
+html[data-theme=plain] .tab .badge{background:var(--gray-soft)!important;color:var(--muted)!important}
+html[data-theme=plain] .tab.on .ic{color:#4F46E5!important}
+html[data-theme=plain] .btn.purple{background:#fff;border-color:var(--line);color:var(--ink)}
+html[data-theme=plain] .card,html[data-theme=plain] .tile,html[data-theme=plain] .tile.c-n,html[data-theme=plain] .tile.c-wait,html[data-theme=plain] .tile.c-pink,html[data-theme=plain] .tile.c-teal,html[data-theme=plain] .tile.c-amber{border-radius:10px!important}
+html[data-theme=plain] .card{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+html[data-theme=plain] .viz{background:#fff!important}
+html[data-theme=plain] .login-wrap{background:#F9FAFB!important}
+@media (min-width:761px){
+html[data-theme=plain] .wrap{grid-template-columns:230px minmax(0,1fr)}
+html[data-theme=plain] .side{background:#F9FAFB;border:1px solid var(--line);border-radius:10px;padding:14px}
+}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.th-opt{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.th-opt.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+.th-prev{height:46px;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.08);display:grid;grid-template-rows:14px 1fr}
+.th-prev i{display:block}
+.th-prev b{display:flex;gap:4px;align-items:center;padding:0 6px}
+.th-prev b em{display:block;height:9px;border-radius:2px;flex:1}
+.th-opt .nm{display:block;font-weight:600;font-size:13.5px;margin-top:6px}
+.th-opt .ds{display:block;font-size:12px;color:var(--muted)}
+@media (max-width:760px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -779,6 +854,17 @@ const isMgr = name => { const p=S.people.find(p=>p.name===name); return !!p && p
 const managers = () => S.people.filter(p=>p.role==='主管');
 function store(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+const THEMES=[
+  {k:'navy',n:'深藍',d:'預設',c:['#16223A','#F3F4F7','#2457D6','#FFFFFF']},
+  {k:'concrete',n:'清水模',d:'混凝土灰＋炭黑',c:['#2A2B2B','#E2E3E1','#C2581C','#F6F6F5']},
+  {k:'paper',n:'公文',d:'白紙＋墨藍＋朱紅',c:['#FFFFFF','#F3F4F2','#1F3D66','#B8321F']},
+  {k:'plain',n:'簡潔白',d:'白底＋靛藍',c:['#FFFFFF','#FFFFFF','#4F46E5','#F3F4F6']}];
+function applyTheme(k){ if(!THEMES.some(t=>t.k===k)) k='navy'; if(k==='navy') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',k); }
+applyTheme(load('dtt.theme')||'navy');
+function themePicker(){
+  const cur=load('dtt.theme')||'navy';
+  return `<div class="set-sec" style="margin:0 0 18px"><h3>外觀</h3><p class="muted" style="font-size:12.5px;margin:4px 0 10px">只改變這台裝置上的配色，不影響其他人。</p><div class="themes">${THEMES.map(t=>`<button type="button" class="th-opt ${cur===t.k?'on':''}" data-act="setTheme" data-v="${t.k}" aria-pressed="${cur===t.k}"><span class="th-prev" style="background:${t.c[1]}"><i style="background:${t.c[0]};${t.k==='paper'?'border-bottom:2px solid '+t.c[3]:''}${t.k==='plain'?'border-bottom:1px solid #E5E7EB':''}"></i><b><em style="background:${t.c[2]};flex:.6"></em><em style="background:${t.k==='paper'?'#FFFFFF':t.c[3]};border:1px solid rgba(0,0,0,.08)"></em></b></span><span class="nm">${t.n}</span><span class="ds">${t.d}</span></button>`).join('')}</div></div>`;
+}
 /* 專案色文字：與深墨色混合，在淺色底上維持 4.5:1 */
 function inkOf(hex){ const n=parseInt(hex.slice(1),16), k=.72, m=c=>Math.round(c*k+28*(1-k)); return `rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`; }
 function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
@@ -1147,7 +1233,7 @@ function cardHtml(t,view){
   const tp = e>a ? Math.max(3,Math.min(100,(endT-a)/(e-a)*100)) : 100;
   const acts=cardActions(t,view);
   const done=t.status==='完成'||t.status==='待確認';
-  return `<article class="card" data-act="detail" data-id="${t.id}" style="--pc:${pc};--pct:${hexA(pc,.07)}">
+  return `<article class="card ${t.status==='完成'?'is-done':''}" data-act="detail" data-id="${t.id}" style="--pc:${pc};--pct:${hexA(pc,.07)};--fill:${t.status==='完成'?100:Math.max(0,Math.min(100,+t.progress||0))}%">
     <div class="viz">
       <div class="viz-top"><span class="big ${bigCls}">${esc(big)}</span>
         <span class="chips">${t.notifyDone&&isMgr(S.me)?'<span class="chip st-review" title="員工提報完成時會寄信通知">'+ic('bell','sm')+'</span>':''}<span class="chip st-${cls}">${t.status}</span>${od?'<span class="chip st-od">逾期</span>':''}</span></div>
@@ -2012,7 +2098,7 @@ function renderModal(){
   }
   else if(m.kind==='profile'){
     const v=m.v;
-    html=shell('我的資料','可以自己修改 Email、LINE 名稱與密碼',!v?'<div class="loading" style="padding:30px">載入中…</div>':`
+    html=shell('我的資料','可以自己修改外觀、Email、LINE 名稱與密碼',!v?themePicker()+'<div class="loading" style="padding:30px">載入中…</div>':themePicker()+`
       <dl class="kv" style="margin-bottom:16px"><dt>姓名</dt><dd>${esc(v.name)}</dd><dt>角色</dt><dd>${esc(v.role)}</dd><dt>帳號</dt><dd>${esc(v.account||'—')}</dd><dt>直屬主管</dt><dd>${esc(v.supervisor||'未指定')}</dd></dl>
       <div class="muted" style="font-size:12.5px;margin:-8px 0 14px">姓名、角色、直屬主管由主管／管理者設定，如需修改請告知主管。</div>
       <div class="form-grid" style="margin-top:0">
@@ -2215,6 +2301,7 @@ function renderModal(){
 
 /* ═════════ 動作 ═════════ */
 const A = {
+  setTheme(el){ store('dtt.theme',el.dataset.v==='navy'?null:el.dataset.v); applyTheme(el.dataset.v); renderModal(); },
   login(){ doLogin(); },
   noop(){},
   tab(el){ S.tab=el.dataset.v; S.fOpen=false; if(S.tab!=='team') S.f.who='全部'; if(S.tab==='people') S.admin=null; if(S.tab==='settings') S.sets=null; render(); window.scrollTo(0,0); },
