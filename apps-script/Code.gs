@@ -15,10 +15,56 @@
  *   員工：自行新增工作、開始、回報、提報完成（送主管確認），只看得到自己的工作
  */
 
-const SHEET = { PEOPLE: '人員', TASKS: '代辦事項', LOG: '回報歷程', CONFIG: '設定', REPORTS: '日報', LEAVES: '請假', EVENTS: '行事曆' };
+const SHEET = { PEOPLE: '人員', TASKS: '代辦事項', LOG: '回報歷程', CONFIG: '設定', REPORTS: '日報', LEAVES: '請假', EVENTS: '行事曆', PROJECTS: '專案' };
 const REPORT_COLS = ['日期', '姓名', '寄出時間', '回報說明', 'AI摘要', '工作數'];
 const LEAVE_COLS = ['ID', '姓名', '開始日期', '結束日期', '時段', '假別', '原因', '登記人', '登記時間'];
 const EVENT_COLS = ['ID', '日期', '結束日期', '開始時間', '結束時間', '行程', '地點', '參與者', '說明', '建立人', '建立時間'];
+const PROJECT_COLS = ['案號', '專案名稱', '狀態', '備註'];
+const OTHER_PROJECT = '其他交辦事項';
+const DEFAULT_PROJECTS = [
+  ['TSD115004', '建築模組化推廣計畫(二)'],
+  ['TSD113001', '113年至114年圖資倉儲管理系統維運及圖資管理勞務服務案'],
+  ['TSD111011', '桃園圖資案三期'],
+  ['TSD113003', '桃園圖資案四期'],
+  ['TSD114015', '桃園平台四期'],
+  ['TSD114001', '桃園平台三期'],
+  ['TSD111004', '中欣開發(維管系統)'],
+  ['TSD114008', '南港機場案2'],
+  ['TSD113007', '住都中心平台建置顧問案'],
+  ['TSD113018', '台電工程減碳研究案(台電研究所)'],
+  ['TSD115006', '循環建築設計整合標準化及數位化評估之研究建構結合生命週期成本 (LCC) 之循環建築整合評估模式'],
+  ['TSD113019', '台達循環經濟比賽(第二期)'],
+  ['TAR115001', '自主研究案'],
+  ['TSD113014', '[臺北市都發局]社會住宅整合服務暨圖文管理機制第三階段委託專業服務案'],
+  ['TSD112007', '北市長期修繕計畫'],
+  ['TSD114010', '[臺北市都發局]社會住宅整合服務暨圖文管理機制第四階段委託專業服務案'],
+  ['TSD110003', '日勝生彰濱BOT案設計施工共管資料環境顧問服務'],
+  ['TSD111006', '漢唐-高科技廠房案'],
+  ['TSD112008', '亞新工程郵局案'],
+  ['TSD112005', '帆宣系統科技ISO19650導入案'],
+  ['TSD114014', '久年ISO19650'],
+  ['TSD114007', '住都中心PMIS導入'],
+  ['TSD114003', '住都中心圖資案'],
+  ['TSD111010', '寶鼎PMIS導入'],
+  ['TAR112001', 'ISO27001'],
+  ['TSD113002', '瑞鋒PMIS導入案'],
+  ['TSD113011', '國家住宅及都市更新中心危老協參重建成本審查委託專業服務案'],
+  ['', '中經院審查(委員&專管)'],
+  ['TSD110009', '浩然敬老院(專管案)(一個月一次)'],
+  ['TSD110008', '西松國小(一個月報告一次)'],
+  ['TSD110011', '1.秀峰高級中學老舊校舍(忠孝樓及仁愛樓)整建-規劃、設計諮詢審查及施工監造；2.新北市三重區興穀國民小學操場興建地下停車場工程-規劃、設計諮詢審查及施工監造(一個月報告一次)'],
+  ['TSD110006', '卜大整體衛浴型錄系統'],
+  ['TSC111006D', '麗明碳盤查案'],
+  ['TSD113004', '經濟部產業園區管理局「園區開發專案執行計畫」'],
+  ['TSD113005', '蘇澳溪分洪道碳足跡盤查工作研擬'],
+  ['TSD112013', '海悅建設-工程減碳策略及PAS 2080碳管理導入'],
+  ['TSD113016', '海悅國際大樓-工程碳管理導入'],
+  ['TSD113016', '海悅國際大樓-工程碳管理導入(BIM)'],
+  ['TSD113006', '石門水庫至新竹聯通管－隧道銜接段工程碳足跡盤查作業輔導'],
+  ['TSD114009', '114~115年國際(內)商港生態暨減碳檢核工作'],
+  ['TSD114013', '遠雄接待中心減碳評估認證'],
+  ['TSD115002', 'Geobrugg減碳評估認證']
+];
 const LEAVE_KINDS = ['特休', '事假', '病假', '公假', '補休', '婚假', '喪假', '產假', '陪產假', '其他'];
 const LEAVE_PARTS = ['全天', '上午', '下午'];
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
@@ -95,6 +141,7 @@ function setup() {
   ensureSheet_(ss, SHEET.REPORTS, REPORT_COLS);
   ensureSheet_(ss, SHEET.LEAVES, LEAVE_COLS).getRange('A:G').setNumberFormat('@');
   ensureSheet_(ss, SHEET.EVENTS, EVENT_COLS).getRange('A:I').setNumberFormat('@');
+  ensureProjects_(ss);
   ['工作表1', 'Sheet1'].forEach(n => {
     const s = ss.getSheetByName(n);
     if (s && s.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(s);
@@ -252,6 +299,7 @@ function bootstrap_(actor) {
     me: me ? me.name : '',
     people: people,
     projects: projects,
+    projectList: readProjects_().map(x => ({ code: x.code, name: x.name, active: x.active, note: x.note })),
     tasks: tasks.map(toClient_),
     isSuper: !!(me && me.super),
     aiEnabled: !!geminiKey_(),
@@ -282,6 +330,7 @@ function api_createTask(token, p) {
   if (!assignee) throw new Error('請選擇承辦人');
   if (!findPerson_(people, assignee)) throw new Error('人員表找不到承辦人：' + assignee);
   const selfAdd = assignee === actor;
+  const pj = checkProject_(p.type, p.project, null);
   let owner = actor;
   if (!mgr) {
     const managers = people.filter(x => x.role === '主管');
@@ -294,9 +343,9 @@ function api_createTask(token, p) {
     const now = new Date();
     t = {
       id: nextId_(readTasks_()),
-      type: p.type === '臨時代辦' ? '臨時代辦' : '專案執行',
+      type: pj.type,
       source: (mgr && !selfAdd) ? '主管交辦' : '自行新增',
-      project: String(p.project || '').trim(),
+      project: pj.project,
       content: String(p.content).trim(),
       owner: owner, assignee: assignee,
       due: parseDate_(p.due),
@@ -377,8 +426,9 @@ function api_editTask(token, id, p) {
     const mgr = isManager_(people, actor);
     if (!mgr && !(t.assignee === actor && t.source === '自行新增')) throw new Error('只能修改自己新增的工作，其他工作請主管修改');
     if (t.status === '完成') throw new Error('已完成的工作不能修改');
-    const type = p.type === '臨時代辦' ? '臨時代辦' : '專案執行';
-    const project = String(p.project || '').trim();
+    const pj = checkProject_(p.type, p.project, t.project);
+    const type = pj.type;
+    const project = pj.project;
     const content = String(p.content || '').trim();
     const link = String(p.link || '').trim();
     if (!content) throw new Error('請填寫工作內容');
@@ -801,13 +851,14 @@ function api_aiParseTasks(token, text, defaultDue) {
   if (text.length > 20000) throw new Error('文字太長（超過 2 萬字），請分成幾次整理');
   const people = getPeople_();
   const today = fmt_(new Date(), 'yyyy-MM-dd');
-  const projects = readTasks_().map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 80);
+  const plist = readProjects_().filter(x => x.active);
+  const projects = plist.length ? plist.map(x => (x.code ? x.code + ' ' : '') + x.name) : readTasks_().map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 80);
   const roster = people.map(p => p.name + (p.line && p.line !== p.name ? '（LINE：' + p.line + '）' : '')).join('、');
   const system = '你是工程顧問公司的專案助理，負責把主管或同仁打的工作清單，整理成系統可以匯入的資料。只輸出 JSON，不要任何說明文字。不可捏造原文沒有的內容。';
   const prompt = '今天是 ' + today + '（台灣時間）。請把下面的文字整理成工作清單，輸出 JSON 陣列，每一件工作一個物件，欄位：\n' +
     '- assignee：承辦人姓名，必須是人員名單中的「姓名」；文字中出現 LINE 名稱、全名或暱稱時，換成對應的姓名。像「宇婷預計事項如下：」這類標題，代表後面的工作都屬於這個人，直到出現下一個人。看不出是誰就填空字串。\n' +
     '- type：有專案名稱填「專案執行」，否則填「臨時代辦」。\n' +
-    '- project：專案或案件名稱（例如「國家住都中心-PMIS案」「北市圖資案」）。通常是工作開頭、逗號前的案名；優先使用既有專案名稱的寫法。沒有就填空字串。\n' +
+    (plist.length ? '- project：從【專案列表】挑出最符合的一個，只填列表裡的「專案名稱」原文（不含案號）；文字裡的簡稱或案號也要對應過去（例如「北市圖資案」可能對應社會住宅整合服務暨圖文管理機制）。找不到相符的就填空字串，視為其他交辦事項。\n' : '- project：專案或案件名稱（例如「國家住都中心-PMIS案」「北市圖資案」）。通常是工作開頭、逗號前的案名；優先使用既有專案名稱的寫法。沒有就填空字串。\n') +
     '- content：工作內容本身，去掉編號、案名與括號中的進度說明，保持原意與原用詞。\n' +
     '- due：需完成日期 yyyy-MM-dd。文字有寫「11/30前完成」「今日完成」「明天」等才填（今日完成＝今天）；沒寫就填空字串，不要自己推測。\n' +
     '- progress：文字中的百分比數字（例如 40% 或 (69%) 填 40、69），沒有填空字串。\n' +
@@ -817,7 +868,7 @@ function api_aiParseTasks(token, text, defaultDue) {
     '- link：工作下一行或文字中的網址，沒有填空字串。\n' +
     '忽略開頭的 @提及、問候語與「謝謝」。編號跳號或格式不一致沒關係，每一條工作都要保留，不要合併或刪減。\n\n' +
     '【人員名單】' + roster + '\n' +
-    '【既有專案名稱】' + (projects.length ? projects.join('、') : '（無）') + '\n\n' +
+    (plist.length ? '【專案列表】\n' + projects.join('\n') : '【既有專案名稱】' + (projects.length ? projects.join('、') : '（無）')) + '\n\n' +
     '【要整理的文字】\n' + text;
   const raw = gemini_(prompt, null, null, 90000, { json: true, system: system });
   let arr;
@@ -836,8 +887,10 @@ function api_aiParseTasks(token, text, defaultDue) {
     if (who && names.indexOf(who) < 0) who = byLine[who] || names.find(n => who.indexOf(n) >= 0 || n.indexOf(who) >= 0) || who;
     const pg = parseFloat(String(o.progress == null ? '' : o.progress).replace('%', ''));
     const st = s_(o.status) ? (normStatus_(s_(o.status)) || '') : '';
+    let pname = s_(o.project);
+    if (pname && plist.length) pname = resolveProject_(plist, pname) || pname;
     return {
-      assignee: who, type: /臨時/.test(s_(o.type)) || !s_(o.project) ? '臨時代辦' : '專案執行', project: s_(o.project), content: s_(o.content),
+      assignee: who, type: !pname ? '臨時代辦' : '專案執行', project: pname, content: s_(o.content),
       due: /^\d{4}-\d{2}-\d{2}$/.test(s_(o.due)) ? s_(o.due) : '', progress: isNaN(pg) ? '' : Math.max(0, Math.min(100, Math.round(pg))),
       status: st === '待確認' ? '進行中' : st, waitingFor: st === '等待外部' ? s_(o.waitingFor) : '', latest: s_(o.latest), link: s_(o.link)
     };
@@ -1038,6 +1091,139 @@ function api_deleteLeave(token, id) {
   const r = api_leaves(token);
   r.data = bootstrap_(actor);
   return r;
+}
+
+/* ───────────── 專案列表 ───────────── */
+
+function ensureProjects_(ss) {
+  ss = ss || ss_();
+  if (ss.getSheetByName(SHEET.PROJECTS)) return;
+  const sh = ensureSheet_(ss, SHEET.PROJECTS, PROJECT_COLS);
+  sh.getRange('A:D').setNumberFormat('@');
+  if (DEFAULT_PROJECTS.length) sh.getRange(2, 1, DEFAULT_PROJECTS.length, 4).setValues(DEFAULT_PROJECTS.map(r => [r[0], r[1], '進行中', '']));
+}
+
+let PROJ_CACHE_ = null;  // 同一次執行內重複讀取時共用，寫入後清掉
+function readProjects_() {
+  if (PROJ_CACHE_) return PROJ_CACHE_;
+  ensureProjects_();
+  const sh = ss_().getSheetByName(SHEET.PROJECTS);
+  if (!sh || sh.getLastRow() < 2) return (PROJ_CACHE_ = []);
+  const list = sh.getRange(2, 1, sh.getLastRow() - 1, PROJECT_COLS.length).getValues()
+    .map((r, i) => ({ row: i + 2, code: String(r[0] || '').trim(), name: String(r[1] || '').trim(), status: String(r[2] || '').trim() || '進行中', note: String(r[3] || '') }))
+    .filter(x => x.name)
+    .map(x => Object.assign(x, { active: x.status !== '結案' }));
+  return (PROJ_CACHE_ = list);
+}
+
+const pkey_ = v => String(v || '').replace(/[\s「」『』"']/g, '').toLowerCase();
+
+/** 依名稱或案號找專案，回傳專案名稱；找不到回傳空字串 */
+function resolveProject_(list, v) {
+  const k = pkey_(v);
+  if (!k) return '';
+  let hit = list.find(x => pkey_(x.name) === k) || list.find(x => x.code && pkey_(x.code) === k);
+  if (!hit) { const m = String(v).match(/[A-Z]{3}\s*\d{6}[A-Z]?/i); if (m) hit = list.find(x => x.code && pkey_(x.code) === pkey_(m[0])); }
+  return hit ? hit.name : '';
+}
+
+/**
+ * 工作的專案檢查：有專案列表時，專案執行必須選列表裡（進行中）的專案；
+ * 空白或「其他交辦事項」＝臨時代辦。keep：修改時保留原本的舊名稱也可以。
+ */
+function checkProject_(type, project, keep) {
+  const raw = String(project || '').trim();
+  if (/臨時/.test(String(type || '')) || !raw || raw === OTHER_PROJECT) return { type: '臨時代辦', project: '' };
+  const list = readProjects_();
+  if (!list.length) return { type: '專案執行', project: raw };
+  if (keep && raw === keep) return { type: '專案執行', project: raw };
+  const name = resolveProject_(list.filter(x => x.active), raw);
+  if (!name) throw new Error('專案「' + raw + '」不在專案列表，請從清單選擇，或選「' + OTHER_PROJECT + '」');
+  return { type: '專案執行', project: name };
+}
+
+/** 最高管理者：新增或修改專案；改名時，使用舊名稱的工作一起更新 */
+function api_saveProject(token, p, original) {
+  const actor = mustSuper_(token);
+  p = p || {};
+  const code = String(p.code || '').replace(/\s+/g, '').toUpperCase();
+  const name = String(p.name || '').trim().slice(0, 200);
+  const status = p.status === '結案' ? '結案' : '進行中';
+  const note = String(p.note || '').trim().slice(0, 300);
+  if (!name) throw new Error('請輸入專案名稱');
+  if (name === OTHER_PROJECT) throw new Error('「' + OTHER_PROJECT + '」是保留選項，不用新增');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  let renamed = 0;
+  try {
+    const list = readProjects_();
+    const sh = sheet_(SHEET.PROJECTS);
+    const dup = list.find(x => x.name === name && x.name !== original);
+    if (dup) throw new Error('已經有「' + name + '」這個專案');
+    if (original) {
+      const old = list.find(x => x.name === original);
+      if (!old) throw new Error('找不到專案「' + original + '」，可能已被刪除');
+      sh.getRange(old.row, 1, 1, 4).setValues([[code, name, status, note]]);
+      PROJ_CACHE_ = null;
+      if (name !== original) {
+        const tasks = readTasks_().filter(t => t.project === original);
+        tasks.forEach(t => { t.project = name; writeTask_(t); });
+        renamed = tasks.length;
+      }
+    } else {
+      sh.appendRow([code, name, status, note]);
+      PROJ_CACHE_ = null;
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  const r = bootstrap_(actor);
+  r.renamed = renamed;
+  return r;
+}
+
+/** 最高管理者：刪除專案（還有工作使用時不能刪，請改成結案） */
+function api_deleteProject(token, name) {
+  const actor = mustSuper_(token);
+  const used = readTasks_().filter(t => t.project === name).length;
+  if (used) throw new Error('還有 ' + used + ' 件工作使用「' + name + '」，不能刪除；可以把狀態改成「結案」');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const hit = readProjects_().find(x => x.name === name);
+    if (!hit) throw new Error('找不到專案「' + name + '」');
+    sheet_(SHEET.PROJECTS).deleteRow(hit.row);
+    PROJ_CACHE_ = null;
+  } finally {
+    lock.releaseLock();
+  }
+  return bootstrap_(actor);
+}
+
+/** 最高管理者：Excel 匯入專案（依專案名稱新增或更新） */
+function api_importProjects(token, rows) {
+  const actor = mustSuper_(token);
+  const result = { added: 0, updated: 0, errors: [] };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = sheet_(SHEET.PROJECTS);
+    (rows || []).forEach((r, i) => {
+      const name = String(r.name || '').trim();
+      const code = String(r.code || '').replace(/\s+/g, '').toUpperCase();
+      if (!name) { if (code) result.errors.push('第 ' + (r._row || i + 2) + ' 列：專案名稱空白'); return; }
+      if (name === OTHER_PROJECT || /備標/.test(code)) return;
+      const status = /結案|停用/.test(String(r.status || '')) ? '結案' : '進行中';
+      const hit = readProjects_().find(x => x.name === name);
+      if (hit) { sh.getRange(hit.row, 1, 1, 4).setValues([[code || hit.code, name, status, String(r.note || hit.note || '')]]); result.updated++; }
+      else { sh.appendRow([code, name, status, String(r.note || '')]); result.added++; }
+      PROJ_CACHE_ = null;
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  result.data = bootstrap_(actor);
+  return result;
 }
 
 /* ───────────── 行事曆 ───────────── */
@@ -1308,8 +1494,10 @@ function api_importTasks(token, rows, notify) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) errs.push('需完成日期格式不正確');
     const st = r.status ? normStatus_(r.status) : '未開始';
     if (r.status && !st) errs.push('看不懂狀態「' + r.status + '」');
+    let pj = null;
+    try { pj = checkProject_(r.type, r.project, null); } catch (e) { errs.push(e.message); }
     if (errs.length) { result.errors.push('第 ' + rowNo + ' 列：' + errs.join('、')); return; }
-    valid.push({ r: r, content: content, assignee: assignee, due: due, status: st === '待確認' ? '進行中' : st });
+    valid.push({ r: r, pj: pj, content: content, assignee: assignee, due: due, status: st === '待確認' ? '進行中' : st });
   });
   if (!valid.length) { result.data = bootstrap_(actor); return result; }
 
@@ -1328,8 +1516,8 @@ function api_importTasks(token, rows, notify) {
       const prog = isNum_(v.r.progress) ? Math.max(0, Math.min(100, Math.round(Number(v.r.progress)))) : '';
       const started = v.status !== '未開始';
       const t = {
-        id: id, type: /臨時/.test(String(v.r.type || '')) ? '臨時代辦' : '專案執行', source: '主管交辦',
-        project: String(v.r.project || '').trim(), content: v.content, owner: actor, assignee: v.assignee,
+        id: id, type: v.pj.type, source: '主管交辦',
+        project: v.pj.project, content: v.content, owner: actor, assignee: v.assignee,
         due: parseDate_(v.due), assignedAt: now, startedAt: started ? now : '',
         submittedAt: v.status === '完成' ? now : '', doneAt: v.status === '完成' ? now : '',
         status: v.status, progress: v.status === '完成' && prog !== '' ? 100 : prog,
