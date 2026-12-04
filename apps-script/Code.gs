@@ -364,6 +364,44 @@ function api_reassign(token, id, newAssignee) {
   return bootstrap_(actor);
 }
 
+/** 修改工作：主管可改任何工作；員工只能改自己新增、尚未完成的工作 */
+function api_editTask(token, id, p) {
+  const actor = auth_(token);
+  const people = getPeople_();
+  p = p || {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let changes = [], t;
+  try {
+    t = mustFindTask_(id);
+    const mgr = isManager_(people, actor);
+    if (!mgr && !(t.assignee === actor && t.source === '自行新增')) throw new Error('只能修改自己新增的工作，其他工作請主管修改');
+    if (t.status === '完成') throw new Error('已完成的工作不能修改');
+    const type = p.type === '臨時代辦' ? '臨時代辦' : '專案執行';
+    const project = String(p.project || '').trim();
+    const content = String(p.content || '').trim();
+    const link = String(p.link || '').trim();
+    if (!content) throw new Error('請填寫工作內容');
+    if (type === '專案執行' && !project) throw new Error('專案執行請填專案名稱');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.due || ''))) throw new Error('請選擇需完成日期');
+    const oldDue = t.due ? dateStr_(t.due) : '', newDue = String(p.due);
+    if (t.type !== type) changes.push('類型：' + t.type + ' → ' + type);
+    if ((t.project || '') !== project) changes.push('專案：' + (t.project || '（無）') + ' → ' + (project || '（無）'));
+    if (t.content !== content) changes.push('內容：' + t.content + ' → ' + content);
+    if (oldDue !== newDue) changes.push('期限：' + oldDue + ' → ' + newDue);
+    if ((t.link || '') !== link) changes.push('連結已更新');
+    if (!changes.length) return bootstrap_(actor);
+    t.type = type; t.project = project; t.content = content; t.link = link;
+    t.due = parseDate_(newDue);
+    t.updatedAt = new Date();
+    writeTask_(t);
+  } finally {
+    lock.releaseLock();
+  }
+  log_(t.id, actor, t.status, t.progress, '修改：' + changes.join('；'), '網頁');
+  return bootstrap_(actor);
+}
+
 function api_delete(token, id) {
   const actor = auth_(token);
   const people = getPeople_();

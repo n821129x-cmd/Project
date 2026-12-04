@@ -66,6 +66,7 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .pill.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .pill .n{color:var(--faint);font-size:12.5px}
 .pill.on .n{color:#fff}
+.pill.on .dot{background:#fff!important}
 .pill .dot{width:8px;height:8px;border-radius:50%}
 .panel{padding:2px 0 4px}
 .panel+.panel{margin-top:30px;padding-top:28px;border-top:1px solid var(--line-2)}
@@ -1756,6 +1757,16 @@ function renderModal(){
         :`<div class="field"><label>相關連結<span class="opt">選填</span></label><input class="inp" data-bind="m.link" value="${esc(m.link)}" placeholder="https:\/\/"></div>`}
       </div>`, cancel+`<button class="btn primary" data-act="submitAdd">新增</button>`);
   }
+  else if(m.kind==='edit'){
+    html=shell('修改工作','#'+esc(m.id)+(m.assignee?'｜承辦人：'+esc(m.assignee):''),`<div class="form-grid">
+      <div class="field full"><label>類型</label><div class="pills">${['專案執行','臨時代辦'].map(v=>`<button class="pill ${m.type===v?'on':''}" data-act="editType" data-v="${v}"><span class="dot" style="background:${v==='臨時代辦'?TEMP_COLOR:'#2D5BE3'}"></span>${v}</button>`).join('')}</div></div>
+      <div class="field full"><label>專案名稱${m.type==='臨時代辦'?'<span class="opt">可留空</span>':''}</label><input class="inp" list="projList" data-bind="m.project" value="${esc(m.project)}">${projDatalist()}</div>
+      <div class="field full"><label>工作內容</label><textarea class="inp" data-bind="m.content">${esc(m.content)}</textarea></div>
+      <div class="field"><label>需完成日期</label><input class="inp" type="date" data-bind="m.due" value="${esc(m.due)}"></div>
+      <div class="field"><label>相關連結<span class="opt">選填</span></label><input class="inp" data-bind="m.link" value="${esc(m.link)}" placeholder="https:\/\/"></div>
+      </div><div class="note" style="margin:14px 0 0">修改的內容會記在這件工作的回報歷程裡。</div>`,
+      `<button class="btn" data-act="detail" data-id="${esc(m.id)}">取消</button><button class="btn primary" data-act="submitEdit" ${m.saving?'disabled':''}>${m.saving?'<span class="spin"></span> 儲存中…':'儲存修改'}</button>`);
+  }
   else if(m.kind==='report'){
     html=shell('回報進度',sub,`
       <div class="field"><label>狀態</label><div class="pills">${['進行中','等待外部','暫停'].map(s=>`<button class="pill ${m.status===s?'on':''}" data-act="repStatus" data-v="${s}"><span class="dot" style="background:${STATUS_DOT[s]}"></span>${s}</button>`).join('')}</div></div>
@@ -1973,7 +1984,9 @@ function renderModal(){
     if(t.link) kv.push(['連結',`<a href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.link)}</a>`]);
     const hist=m.history==null?'<div style="color:var(--faint);font-size:13.5px">載入中…</div>':
       (m.history.length?m.history.map(h=>`<div class="h-item"><span class="t">${esc(h.time.slice(5))}</span><span><b>${esc(h.actor)}</b>｜${esc(h.status)}${h.progress!==''&&h.progress!=null?' '+h.progress+'%':''}${h.source&&h.source!=='網頁'?`<span class="src">${esc(h.source)}</span>`:''}${h.content?'<br>'+esc(h.content):''}</span></div>`).join(''):'<div style="color:var(--faint);font-size:13.5px">尚無紀錄</div>');
-    const foot=isMgr(S.me)?`<button class="btn pink left" data-act="askDelete" data-id="${t.id}">刪除</button>${t.status!=='完成'?`<label class="check" style="margin-right:auto;color:var(--ink)"><input type="checkbox" data-act="toggleNotify" data-id="${t.id}" ${t.notifyDone?'checked':''}> ${ic('bell','sm')} 員工提報完成時寄信通知我</label>`:''}<button class="btn" data-act="closeModal">關閉</button>`:'';
+    const canEdit=t.status!=='完成'&&(isMgr(S.me)||(t.assignee===S.me&&t.source==='自行新增'));
+    const editBtn=canEdit?`<button class="btn" data-act="openEdit" data-id="${t.id}">修改</button>`:'';
+    const foot=isMgr(S.me)?`<button class="btn pink left" data-act="askDelete" data-id="${t.id}">刪除</button>${t.status!=='完成'?`<label class="check" style="margin-right:auto;color:var(--ink)"><input type="checkbox" data-act="toggleNotify" data-id="${t.id}" ${t.notifyDone?'checked':''}> ${ic('bell','sm')} 員工提報完成時寄信通知我</label>`:''}${editBtn}<button class="btn" data-act="closeModal">關閉</button>`:(editBtn?editBtn+'<button class="btn" data-act="closeModal">關閉</button>':'');
     html=shell(esc(t.content),t.project?esc(t.project):'臨時代辦',
       `<dl class="kv">${kv.map(r=>`<dt>${r[0]}</dt><dd>${r[0]==='連結'?r[1]:esc(r[1])}</dd>`).join('')}</dl>
        ${t.latest?`<div style="margin-top:14px;background:${hexA(dc,.08)};border:1px solid ${hexA(dc,.22)};border-radius:6px;padding:10px 12px;font-size:14px">${esc(t.latest)}</div>`:''}
@@ -2190,6 +2203,19 @@ const A = {
   },
   addTask(){ const mg=managers(); S.modal={kind:'add',color:'#844DD4',type:'專案執行',project:'',content:'',due:'',link:'',owner:mg[0]?mg[0].name:''}; renderModal(); },
   addType(el){ S.modal.type=el.dataset.v; renderModal(); },
+  openEdit(el){ const t=S.tasks.find(x=>x.id===el.dataset.id); if(!t) return;
+    S.modal={kind:'edit',color:'#2D5BE3',id:t.id,assignee:t.assignee,type:t.type,project:t.project||'',content:t.content,due:String(t.due||'').slice(0,10),link:t.link||''}; renderModal(); },
+  editType(el){ S.modal.type=el.dataset.v; renderModal(); },
+  submitEdit(){
+    const m=S.modal;
+    if(m.type==='專案執行'&&!String(m.project).trim()) return toast('專案執行請填專案名稱',true);
+    if(!String(m.content).trim()) return toast('請填寫工作內容',true);
+    if(!m.due) return toast('請選擇需完成日期',true);
+    m.saving=true; renderModal();
+    api('api_editTask',S.token,m.id,{type:m.type,project:m.project,content:m.content,due:m.due,link:m.link}).then(res=>{
+      applyData(res); render(); A.detail({dataset:{id:m.id}}); toast('已儲存修改');
+    }).catch(err=>{ m.saving=false; if(S.modal===m) renderModal(); onErr(err); });
+  },
   submitAdd(){
     const m=S.modal;
     if(m.type==='專案執行' && !m.project.trim()) return toast('專案執行請填專案名稱',true);
@@ -2485,6 +2511,9 @@ const Demo=(()=>{
       t.status=st; t.updatedAt=fdt(now()); addLog(id,actor,st,t.progress,d.content); return boot(actor);
     },
     api_setNotifyDone(a,id,on){ mustMgr(a); find(id).notifyDone=!!on; return boot(a); },
+    api_editTask(actor,id,v){ const t=find(id); if(role(actor)!=='主管'&&!(t.assignee===actor&&t.source==='自行新增')) throw new Error('只能修改自己新增的工作，其他工作請主管修改'); if(t.status==='完成') throw new Error('已完成的工作不能修改');
+      const ch=[]; if(t.type!==v.type) ch.push('類型：'+t.type+' → '+v.type); if((t.project||'')!==v.project) ch.push('專案：'+(t.project||'（無）')+' → '+(v.project||'（無）')); if(t.content!==v.content) ch.push('內容：'+t.content+' → '+v.content); if(String(t.due).slice(0,10)!==v.due) ch.push('期限：'+String(t.due).slice(0,10)+' → '+v.due); if((t.link||'')!==v.link) ch.push('連結已更新');
+      if(ch.length){ Object.assign(t,{type:v.type,project:v.project,content:v.content,due:v.due,link:v.link}); addLog(id,actor,t.status,t.progress,'修改：'+ch.join('；')); } return boot(actor); },
     api_reassign(actor,id,to){ if(role(actor)!=='主管') throw new Error('只有主管可以轉派'); const t=find(id); const old=t.assignee; t.assignee=to; addLog(id,actor,t.status,t.progress,'轉派：'+old+' → '+to); return boot(actor); },
     api_delete(actor,id){ if(role(actor)!=='主管') throw new Error('只有主管可以刪除'); find(id); tasks=tasks.filter(t=>t.id!==id); addLog(id,actor,'刪除','','刪除'); return boot(actor); },
     api_history(actor,id){ canTouch(find(id),actor); return log.filter(h=>h.id===id).slice().reverse(); }
