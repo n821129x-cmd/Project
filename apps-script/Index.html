@@ -862,7 +862,7 @@ function loginHtml(){
       <p class="lead">請輸入帳號密碼登入</p>
       <div class="field"><label for="lgAcc">帳號</label><input class="inp" id="lgAcc" name="username" autocomplete="username" data-bind="login.account" value="${esc(L.account)}"></div>
       <div class="field"><label for="lgPw">密碼</label><input class="inp" id="lgPw" name="password" type="password" autocomplete="current-password" data-bind="login.password" value="${esc(L.password)}"></div>
-      <button class="btn primary" type="submit">登入</button>
+      <button class="btn primary" type="button" data-act="login">登入</button>
       ${L.err?`<div class="err">${esc(L.err)}</div>`:''}
       ${IS_DEMO?'<div class="hint">預覽帳號：管理者 n821129x / n821129x；主管 lead / lead；員工 demo / demo</div>':''}
     </div></form></div>`;
@@ -879,6 +879,7 @@ function doLogin(){
   }).catch(err=>{ document.body.classList.remove('busy'); L.password=''; L.err=errMsg(err); render(); });
 }
 document.addEventListener('submit',e=>{ if(e.target.dataset.form==='login'){ e.preventDefault(); doLogin(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing&&e.target.closest&&e.target.closest('[data-form=login]')){ e.preventDefault(); doLogin(); } });
 
 function topHtml(withTabs){
   const p=me(); const mgr=p&&p.role==='主管';
@@ -2158,6 +2159,7 @@ function renderModal(){
 
 /* ═════════ 動作 ═════════ */
 const A = {
+  login(){ doLogin(); },
   noop(){},
   tab(el){ S.tab=el.dataset.v; S.fOpen=false; if(S.tab!=='team') S.f.who='全部'; if(S.tab==='people') S.admin=null; if(S.tab==='settings') S.sets=null; render(); window.scrollTo(0,0); },
   f(el){ S.f[el.dataset.k]=el.dataset.v; render(); },
