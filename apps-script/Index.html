@@ -192,14 +192,15 @@ textarea.inp{resize:vertical;min-height:84px}
 .filters{display:flex;gap:22px;flex-wrap:wrap;align-items:center;margin-top:18px}
 .filters .lbl{font-size:13px;color:var(--muted);font-weight:600;margin-right:4px}
 .fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:22px}
-.ringbox{border:1px solid var(--line);border-radius:6px;padding:18px;background:#fff;display:flex;gap:18px;align-items:center}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:22px}
+.ringbox{border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--panel);display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
+.ringbox>div{flex:1 1 180px;min-width:0}
 .ringbox h3::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--blue)} .ringbox.temp h3::before{background:var(--pink)}
-.ring{width:132px;height:132px;flex:none}
-.ring .n{font-size:27px;font-weight:700;fill:var(--ink)}
-.ring .s{font-size:12px;fill:var(--muted)}
-.ringbox h3{margin:0 0 8px;font-size:16px}
-.rlist{font-size:13.5px;color:var(--muted);display:grid;gap:4px}
+.ring{width:clamp(130px,32vw,168px);height:auto;aspect-ratio:1;flex:none}
+.ring .n{font-size:31px;font-weight:800;fill:var(--ink);font-variant-numeric:tabular-nums}
+.ring .s{font-size:12.5px;fill:var(--muted)}
+.ringbox h3{margin:0 0 10px;font-size:17px;line-height:1.4}
+.rlist{font-size:14.5px;color:var(--muted);display:grid;gap:6px}
 .rlist b{color:var(--ink);font-weight:600}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0 4px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -390,7 +391,11 @@ table.ppl .acts2{display:flex;gap:6px;justify-content:flex-end}
   .form-grid{grid-template-columns:minmax(0,1fr)}
   .row{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
   .row .sbar{grid-column:1/-1;grid-row:2}
-  .ringbox{flex-direction:column;align-items:flex-start}
+  .ringbox{padding:16px;gap:14px 16px;flex-wrap:nowrap}
+  .ringbox>div{flex:1 1 140px}
+  .ring{width:112px}
+  .ringbox h3{font-size:15.5px}
+  .rlist{font-size:13.5px}
   .toast{right:16px;bottom:16px}
 }
 
@@ -650,7 +655,10 @@ div.cr{cursor:default} div.cr:hover{background:none}
 .mark{background:#fff;color:var(--shell)}
 .who{background:transparent;border-color:rgba(255,255,255,.22);color:#fff}
 .who:hover{border-color:rgba(255,255,255,.5)}
-.role,.role.mgr{background:rgba(255,255,255,.14);color:#fff}
+.topbar .role,.topbar .role.mgr{background:rgba(255,255,255,.14);color:#fff}
+.role{background:var(--gray-soft);color:var(--muted);border:1px solid var(--line-2)}
+.role.mgr{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+.role.sup{background:var(--ink);color:#fff;border-color:var(--ink)}
 .out{background:transparent;border-color:rgba(255,255,255,.22);color:var(--shell-ink)}
 .out:hover{border-color:#fff;color:#fff}
 .tab{background:transparent;border-color:transparent;color:var(--shell-ink);font-weight:600}
@@ -931,7 +939,7 @@ html[data-theme=paper] .topbar{background:var(--shell)!important;color:var(--ink
 html[data-theme=paper] .brand{color:var(--ink)!important}
 html[data-theme=paper] .mark{background:#B8321F!important;color:#fff!important;border-radius:3px}
 html[data-theme=paper] .who{border-color:var(--line-2)!important;color:var(--ink)!important}
-html[data-theme=paper] .role,html[data-theme=paper] .role.mgr{background:var(--gray-soft)!important;color:var(--muted)!important}
+html[data-theme=paper] .topbar .role,html[data-theme=paper] .topbar .role.mgr{background:var(--gray-soft)!important;color:var(--muted)!important}
 html[data-theme=paper] .out{border-color:var(--line-2)!important;color:var(--muted)!important}
 html[data-theme=paper] .out:hover{color:var(--ink)!important;border-color:var(--ink)!important}
 html[data-theme=paper] .tab{color:var(--muted)!important}
@@ -953,7 +961,7 @@ html[data-theme=plain] .topbar{background:#fff!important;color:var(--ink)!import
 html[data-theme=plain] .brand{color:var(--ink)!important}
 html[data-theme=plain] .mark{background:#4F46E5!important;color:#fff!important}
 html[data-theme=plain] .who{border-color:var(--line)!important;color:var(--ink)!important}
-html[data-theme=plain] .role,html[data-theme=plain] .role.mgr{background:var(--gray-soft)!important;color:var(--muted)!important}
+html[data-theme=plain] .topbar .role,html[data-theme=plain] .topbar .role.mgr{background:var(--gray-soft)!important;color:var(--muted)!important}
 html[data-theme=plain] .out{border-color:var(--line)!important;color:var(--muted)!important}
 html[data-theme=plain] .tab{color:var(--muted)!important;border-radius:6px!important}
 html[data-theme=plain] .tab:hover{background:var(--gray-soft)!important;color:var(--ink)!important}
@@ -1003,12 +1011,16 @@ html[data-theme=glass] .tab{border-radius:999px!important;padding:10px 18px!impo
 html[data-theme=glass] .tab:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
 html[data-theme=glass] .tab.on{background:rgba(255,255,255,.9)!important;color:#2A1820!important;box-shadow:0 6px 20px rgba(40,10,20,.18)}
 html[data-theme=glass] .tab.on .ic{color:#7A3366!important}
+html[data-theme=glass] .role{background:rgba(255,255,255,.7);color:#4A3540;border-color:rgba(110,60,75,.25)}
+html[data-theme=glass] .role.mgr{background:rgba(122,51,102,.14);color:#5E2350}
+html[data-theme=glass] .role.sup{background:#2A1820;color:#fff}
+html[data-theme=glass] .topbar .role{background:rgba(255,255,255,.18);color:#fff;border-color:transparent}
 html[data-theme=glass] .tab.on .badge{background:rgba(122,51,102,.12);color:#5B2450}
 /* 玻璃面 */
-html[data-theme=glass] .dc,html[data-theme=glass] .card,html[data-theme=glass] .tile,html[data-theme=glass] .side,html[data-theme=glass] .cb-c,html[data-theme=glass] .bnav,html[data-theme=glass] .mx-wrap,html[data-theme=glass] .set-sec,html[data-theme=glass] .tbl-wrap{
+html[data-theme=glass] .imp-box,html[data-theme=glass] .ringbox,html[data-theme=glass] .dc,html[data-theme=glass] .card,html[data-theme=glass] .tile,html[data-theme=glass] .side,html[data-theme=glass] .cb-c,html[data-theme=glass] .bnav,html[data-theme=glass] .mx-wrap,html[data-theme=glass] .set-sec,html[data-theme=glass] .tbl-wrap{
   background:var(--panel)!important;-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%);backdrop-filter:blur(var(--glass-blur)) saturate(140%);
   border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 10px 30px rgba(60,20,35,.10),inset 0 1px 0 rgba(255,255,255,.7)}
-html[data-theme=glass] .dc,html[data-theme=glass] .card,html[data-theme=glass] .cb-c{border-radius:22px}
+html[data-theme=glass] .dc,html[data-theme=glass] .card,html[data-theme=glass] .cb-c,html[data-theme=glass] .ringbox{border-radius:22px}
 html[data-theme=glass] .tile{border-radius:18px!important}
 html[data-theme=glass] .side{border-radius:22px;padding:14px}
 html[data-theme=glass] .vt{border-radius:999px;overflow:hidden;background:rgba(255,255,255,.5)}
@@ -1093,7 +1105,7 @@ const ST_CLASS = {'未開始':'todo','進行中':'doing','等待外部':'wait','
 const PROJ_COLORS = ['#2457D6','#0E7C86','#6A4FB5','#A23E7C','#4F7A1F','#4E5BC0','#8B6A3E','#3F6F9F','#7A5C99','#5E6E8C'];
 const TEMP_COLOR = '#5F6B7E';
 const PERSON_COLORS = ['#7446C6','#2457D6','#B4386A','#1E7B4F','#A85A16','#207CAE','#4E5BC0','#5E7A1E'];
-const SEG = [['done','完成','#1E7B4F'],['review','待確認','#946600'],['active','執行中','#2457D6'],['todo','未開始','#D5D5DF']];
+const SEG = [['done','完成','var(--teal)'],['review','待確認','var(--amber)'],['active','執行中','var(--blue)'],['todo','未開始','#D5D5DF']];
 const IS_DEMO = !(window.google && google.script && google.script.run);
 const S = {
   people:[], projects:[], tasks:[], config:{salutation:'今日工作進度報告如下：',title:'每日工作追蹤'}, today:'', af:{q:'',status:'未完成',who:''},
@@ -1630,7 +1642,7 @@ function peoplePage(){
   if(!S.admin){ loadAdmin(); return `<section class="panel"><div class="loading">載入人員中…</div></section>`; }
   const rows=S.admin.map(p=>`<tr>
     <td class="nm">${avatar(p.name)}${esc(p.name)}</td>
-    <td class="rl"><span class="role ${p.role==='主管'?'mgr':''}">${p.super?'管理者':p.role}</span></td>
+    <td class="rl"><span class="role ${p.super?'sup':(p.role==='主管'?'mgr':'')}">${p.super?'管理者':p.role}</span></td>
     <td data-l="直屬主管">${p.role==='主管'?'<span class="muted">—</span>':(p.supervisor?esc(p.supervisor):'<span class="muted">未指定（通知所有主管）</span>')}</td>
     <td data-l="性別">${p.gender||'<span class="muted">—</span>'}</td>
     <td data-l="Email" class="w2">${p.email?esc(p.email):'<span class="muted">未填（收不到通知信）</span>'}</td>
@@ -2263,7 +2275,7 @@ function ring(a,color){
   const d=a.total?a.done/a.total:0, rv=a.total?a.review/a.total:0;
   const arc=(len,off,col,tip)=>len>0?`<circle cx="70" cy="70" r="${r}" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${Math.max(0,len)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)" data-tip="${tip}"/>`:'';
   return `<svg class="ring" viewBox="0 0 140 140" role="img" aria-label="完成度 ${a.rate}%">
-    <circle cx="70" cy="70" r="${r}" fill="none" stroke="#EDEDF2" stroke-width="16"/>
+    <circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--track)" stroke-width="16"/>
     ${arc(C*d-gap,0,'#1E7B4F','完成 '+a.done+' 件')}
     ${arc(C*rv-gap,C*d,'#946600','待確認 '+a.review+' 件')}
     <text x="70" y="72" text-anchor="middle" class="n">${a.rate}%</text>
@@ -3113,7 +3125,7 @@ function spark(vals,col){
   const pts=vals.map((v,i)=>[i*(w-4)/(vals.length-1)+2,h-4-(v-mn)/rg*(h-10)]);
   return `<svg class="spk" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[pts.length-1][0].toFixed(1)}" cy="${pts[pts.length-1][1].toFixed(1)}" r="3" fill="#fff" stroke="${col}" stroke-width="2"/></svg>`;
 }
-function ring(pct,size,stroke,col,track){
+function dRing(pct,size,stroke,col,track){
   const r=(size-stroke)/2, c=2*Math.PI*r, p=Math.max(0,Math.min(1,pct));
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track||'var(--track)'}" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/></svg>`;
 }
@@ -3183,7 +3195,7 @@ function dashHtml(){
   const feed=T.filter(t=>t.updatedAt).slice().sort((a,b)=>(parseT(b.updatedAt)||0)-(parseT(a.updatedAt)||0)).slice(0,6);
   const soon=open.filter(t=>t.status!=='待確認'&&t.due&&String(t.due).slice(0,10)>=S.today&&String(t.due).slice(0,10)<=dAdd(S.today,7)).sort((a,b)=>String(a.due)<String(b.due)?-1:1).slice(0,6);
   const rank={}; d30.forEach(t=>{ rank[t.assignee]=(rank[t.assignee]||0)+1; }); const top=Object.entries(rank).sort((a,b)=>b[1]-a[1]).slice(0,5); const tmax=Math.max(1,...top.map(x=>x[1]));
-  const ring3=(pct,lbl,sub,col)=>`<div class="h3r"><div class="h3r-g">${ring(pct,86,8,col)}<b>${Math.round(pct*100)}%</b></div><span>${lbl}</span><small>${sub}</small></div>`;
+  const ring3=(pct,lbl,sub,col)=>`<div class="h3r"><div class="h3r-g">${dRing(pct,86,8,col)}<b>${Math.round(pct*100)}%</b></div><span>${lbl}</span><small>${sub}</small></div>`;
   const dueTxt=t=>{ const d=String(t.due).slice(0,10); return d===S.today?'今天':(d===dAdd(S.today,1)?'明天':d.slice(5).replace('-','/')+'（'+WK[dParse(d).getDay()]+'）'); };
   const heroAv=[...new Set(open.map(t=>t.assignee))].slice(0,6);
   return `<div class="db">
@@ -3196,7 +3208,7 @@ function dashHtml(){
       <p>${dueWk.length?`${dueWk.length} 件本週到期，${dueWkDone} 件已完成或送確認${od.length?`；另有 ${od.length} 件已經逾期`:''}。`:'本週沒有到期的工作。'}</p>
       <div class="hero-s"><div><b>${liveProj}</b><small>進行中的案件</small></div><div><b>${dueWk.length-dueWkDone}</b><small>本週還沒完成</small></div><div><b>${d30.length?Math.round(ontime*100)+'%':'—'}</b><small>近 30 天準時率</small></div></div>
       <div class="hero-b"><button class="btn hero-btn" data-act="dbGo" data-v="逾期">看逾期的工作</button><button class="btn hero-ghost" data-act="tab" data-v="team">團隊總覽</button></div></div>
-    <div class="hero-r"><div class="hero-ring">${ring(pctWk,190,14,'#fff','rgba(255,255,255,.16)')}<div class="hero-rc"><b>${dueWk.length?Math.round(pctWk*100)+'%':'—'}</b><small>本週到期完成</small></div>
+    <div class="hero-r"><div class="hero-ring">${dRing(pctWk,190,14,'#fff','rgba(255,255,255,.16)')}<div class="hero-rc"><b>${dueWk.length?Math.round(pctWk*100)+'%':'—'}</b><small>本週到期完成</small></div>
       ${heroAv.map((n,i)=>{ const a=(i/heroAv.length)*Math.PI*2-Math.PI/2, x=95+100*Math.cos(a), y=95+100*Math.sin(a); return `<span class="hero-av" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;background:${personColor(n)}" title="${esc(n)}">${esc(n.slice(0,1))}</span>`; }).join('')}</div></div>
   </section>
   ${dbCalHtml()}
