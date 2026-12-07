@@ -15,8 +15,9 @@
  *   員工：自行新增工作、開始、回報、提報完成（送主管確認），只看得到自己的工作
  */
 
-const SHEET = { PEOPLE: '人員', TASKS: '代辦事項', LOG: '回報歷程', CONFIG: '設定', REPORTS: '日報', LEAVES: '請假', EVENTS: '行事曆', PROJECTS: '專案' };
+const SHEET = { PEOPLE: '人員', TASKS: '代辦事項', LOG: '回報歷程', CONFIG: '設定', REPORTS: '日報', LEAVES: '請假', EVENTS: '行事曆', PROJECTS: '專案', RECUR: '週期工作' };
 const REPORT_COLS = ['日期', '姓名', '寄出時間', '回報說明', 'AI摘要', '工作數'];
+const RECUR_COLS = ['編號', '頻率', '星期', '每月日', '期限天數', '開始日', '結束日', '承辦人', '類型', '專案', '工作內容', '連結', '寄信通知', '完成通知', '建立者', '狀態', '上次建立', '建立時間'];
 const LEAVE_COLS = ['ID', '姓名', '開始日期', '結束日期', '時段', '假別', '原因', '登記人', '登記時間'];
 const EVENT_COLS = ['ID', '日期', '結束日期', '開始時間', '結束時間', '行程', '地點', '參與者', '說明', '建立人', '建立時間'];
 const PROJECT_COLS = ['案號', '專案名稱', '狀態', '備註'];
@@ -141,6 +142,7 @@ function setup() {
   ensureSheet_(ss, SHEET.REPORTS, REPORT_COLS);
   ensureSheet_(ss, SHEET.LEAVES, LEAVE_COLS).getRange('A:G').setNumberFormat('@');
   ensureSheet_(ss, SHEET.EVENTS, EVENT_COLS).getRange('A:I').setNumberFormat('@');
+  ensureSheet_(ss, SHEET.RECUR, RECUR_COLS).getRange('A:R').setNumberFormat('@');
   ensureProjects_(ss);
   ['工作表1', 'Sheet1'].forEach(n => {
     const s = ss.getSheetByName(n);
@@ -148,7 +150,7 @@ function setup() {
   });
 }
 
-const TRIGGER_FNS = ['dailyDigest', 'scanInbox', 'eveningReminder'];
+const TRIGGER_FNS = ['dailyDigest', 'scanInbox', 'eveningReminder', 'recurringRun'];
 
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach(tr => {
@@ -159,6 +161,7 @@ function installTriggers() {
   if (isNaN(h) || h < 0 || h > 23) h = 8;
   ScriptApp.newTrigger('dailyDigest').timeBased().everyDays(1).atHour(h).inTimezone(TZ).create();
   ScriptApp.newTrigger('scanInbox').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('recurringRun').timeBased().everyDays(1).atHour(Math.max(0, h - 2)).inTimezone(TZ).create();
   const rt = reminderTime_(cfg);
   ScriptApp.newTrigger('eveningReminder').timeBased().everyDays(1).atHour(rt.h).nearMinute(rt.m).inTimezone(TZ).create();
 }
@@ -287,6 +290,7 @@ function bootstrap_(actor) {
   const all = getPeople_();
   const meP = findPerson_(all, actor);
   if (meP && meP.super) ensureTriggers_();
+  recurCatchUp_();
   const people = all.map(p => ({ name: p.name, role: p.role, hasEmail: !!p.email }));
   const me = findPerson_(all, actor);
   let tasks = [], projects = [];
@@ -306,6 +310,7 @@ function bootstrap_(actor) {
     reportedToday: me ? reportedOn_(me.name, fmt_(new Date(), 'yyyy-MM-dd')) : false,
     myEmail: me ? me.email : '',
     leaveToday: leaveMap_(readLeaves_(), fmt_(new Date(), 'yyyy-MM-dd')),
+    recurring: me && me.role === '主管' ? readRecur_().map(recurClient_) : [],
     config: { salutation: reportHeader_(cfg), title: String(cfg['系統名稱'] || '每日工作追蹤') },
     today: fmt_(new Date(), 'yyyy-MM-dd')
   };
@@ -1742,6 +1747,7 @@ function dailyDigestNow() { dailyDigest_(true); }
 function dailyDigest() { dailyDigest_(false); }
 
 function dailyDigest_(force) {
+  try { runRecurring_(fmt_(new Date(), 'yyyy-MM-dd')); } catch (e) { console.error('週期工作', e); }
   const cfg = getConfig_();
   const now = new Date();
   const dow = Number(fmt_(now, 'u'));
@@ -2194,4 +2200,137 @@ function guideHtml_(lines) {
 }
 function preHtml_(text) {
   return '<pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:14.5px;line-height:1.8">' + esc_(text) + '</pre>';
+}
+
+
+/* ───────────── 週期工作（定期重複的作業） ───────────── */
+/* 頻率：每天＝週一到週五；每週＝指定星期（可多選，1＝週一…7＝週日）；每月＝指定日期（大於當月天數就在月底）
+   每次建立的工作，期限＝建立當天＋期限天數。由 recurringRun 每天早上建立，也會在任何人登入時補做當天的。 */
+const RECUR_FREQ = { daily: '每天', weekly: '每週', monthly: '每月' };
+function ensureRecurSheet_() {
+  const ss = ss_();
+  if (!ss.getSheetByName(SHEET.RECUR)) ensureSheet_(ss, SHEET.RECUR, RECUR_COLS).getRange('A:R').setNumberFormat('@');
+  return ss.getSheetByName(SHEET.RECUR);
+}
+function readRecur_() {
+  const sh = ss_().getSheetByName(SHEET.RECUR);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const freqKey = v => { v = String(v); return Object.keys(RECUR_FREQ).filter(k => k === v || RECUR_FREQ[k] === v)[0] || 'weekly'; };
+  return sh.getRange(2, 1, sh.getLastRow() - 1, RECUR_COLS.length).getValues().map((r, i) => ({
+    row: i + 2, id: String(r[0]).trim(), freq: freqKey(r[1]),
+    days: String(r[2]).split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= 7),
+    mday: Math.min(31, Math.max(1, parseInt(r[3], 10) || 1)), dueDays: Math.max(0, parseInt(r[4], 10) || 0),
+    start: dateStr_(r[5]), end: dateStr_(r[6]), assignees: supList_(r[7]),
+    type: String(r[8] || '專案執行'), project: String(r[9] || ''), content: String(r[10] || ''), link: String(r[11] || ''),
+    notify: String(r[12]) !== '否', notifyDone: String(r[13]) === '是', by: String(r[14] || ''),
+    active: String(r[15]) !== '暫停', last: dateStr_(r[16]), createdAt: fmt_(r[17], 'yyyy-MM-dd HH:mm')
+  })).filter(x => x.id);
+}
+function recurClient_(r) {
+  return { id: r.id, freq: r.freq, days: r.days, mday: r.mday, dueDays: r.dueDays, start: r.start, end: r.end, assignees: r.assignees,
+    type: r.type, project: r.project, content: r.content, link: r.link, notify: r.notify, notifyDone: r.notifyDone, by: r.by, active: r.active, last: r.last };
+}
+function recurOccurs_(r, day) {
+  const d = parseDate_(day), dow = Number(fmt_(d, 'u')), dom = Number(fmt_(d, 'd'));
+  if (r.freq === 'daily') return dow <= 5;
+  if (r.freq === 'weekly') return r.days.indexOf(dow) >= 0;
+  const ym = fmt_(d, 'yyyy-MM'), last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+  return dom === r.mday || (r.mday > last && dom === last);
+}
+function addDaysStr_(day, n) { return fmt_(new Date(parseDate_(day).getTime() + n * 864e5 + 3600e3), 'yyyy-MM-dd'); }
+/** 建立 day 當天該建立的週期工作；回傳 { 規則編號: 件數 } */
+function runRecurring_(day, onlyId) {
+  const rules = readRecur_().filter(r => r.active && (!onlyId || r.id === onlyId) && (!r.start || r.start <= day) && (!r.end || day <= r.end) && (!r.last || r.last < day) && recurOccurs_(r, day));
+  const made = {};
+  if (!rules.length) return made;
+  const people = getPeople_();
+  const mail = {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const fresh = readRecur_();
+    const sh = ss_().getSheetByName(SHEET.RECUR);
+    const tasks = readTasks_();
+    rules.forEach(r0 => {
+      const r = fresh.filter(x => x.id === r0.id)[0];
+      if (!r || (r.last && r.last >= day)) return;
+      const now = new Date();
+      r.assignees.filter(n => findPerson_(people, n)).forEach(n => {
+        const t = {
+          id: nextId_(tasks), type: r.project ? '專案執行' : '臨時代辦', source: '主管交辦', project: r.project, content: r.content,
+          owner: r.by, assignee: n, due: parseDate_(addDaysStr_(day, r.dueDays)),
+          assignedAt: now, startedAt: '', submittedAt: '', doneAt: '', status: '未開始', progress: '', latest: '', waitingFor: '',
+          link: r.link, updatedAt: now, notifyDone: r.notifyDone ? '是' : ''
+        };
+        writeTask_(t); tasks.push(t);
+        log_(t.id, r.by || '系統', '未開始', '', '週期工作 ' + r.id + ' 自動建立，指派給 ' + n, '系統');
+        made[r.id] = (made[r.id] || 0) + 1;
+        if (r.notify) (mail[n] = mail[n] || { by: r.by, list: [] }).list.push(t);
+      });
+      sh.getRange(r.row, 17).setValue(day);
+    });
+  } finally { lock.releaseLock(); }
+  Object.keys(mail).forEach(n => { try { sendBatchAssignMail_(n, mail[n].list, people, mail[n].by || '系統'); } catch (e) { console.error(e); } });
+  return made;
+}
+function recurringRun() { runRecurring_(fmt_(new Date(), 'yyyy-MM-dd')); }
+/** 排程沒跑到時，第一個登入的人會補建當天的週期工作 */
+function recurCatchUp_() {
+  try {
+    const today = fmt_(new Date(), 'yyyy-MM-dd'), props = PropertiesService.getScriptProperties();
+    if (props.getProperty('recur_day') === today) return;
+    props.setProperty('recur_day', today);
+    runRecurring_(today);
+  } catch (e) { console.error('週期工作補建', e); }
+}
+function api_saveRecur(token, v) {
+  const actor = mustManager_(token);
+  const people = getPeople_();
+  if (!v || !String(v.content || '').trim()) throw new Error('請填寫工作內容');
+  const freq = RECUR_FREQ[v.freq] ? v.freq : '';
+  if (!freq) throw new Error('請選擇重複方式');
+  const days = (v.days || []).map(Number).filter(n => n >= 1 && n <= 7).sort();
+  if (freq === 'weekly' && !days.length) throw new Error('每週重複請至少選一天');
+  const assignees = (v.assignees || []).map(x => String(x).trim()).filter((x, i, a) => x && a.indexOf(x) === i);
+  if (!assignees.length) throw new Error('請選擇承辦人');
+  assignees.forEach(n => { if (!findPerson_(people, n)) throw new Error('人員表找不到承辦人：' + n); });
+  const old = v.id ? readRecur_().filter(r => r.id === v.id)[0] : null;
+  if (v.id && !old) throw new Error('找不到這個週期工作，可能已被刪除');
+  const pj = checkProject_(v.type, v.project, old ? old.project : null);
+  const today = fmt_(new Date(), 'yyyy-MM-dd');
+  const start = v.start ? String(v.start).slice(0, 10) : today;
+  const end = v.end ? String(v.end).slice(0, 10) : '';
+  if (end && end < start) throw new Error('結束日期不能早於開始日期');
+  const sh = ensureRecurSheet_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let id;
+  try {
+    id = old ? old.id : 'R' + ('00' + (readRecur_().reduce((m, r) => Math.max(m, parseInt(r.id.replace(/\D/g, ''), 10) || 0), 0) + 1)).slice(-3);
+    const row = [id, RECUR_FREQ[freq], days.join(','), String(Math.min(31, Math.max(1, parseInt(v.mday, 10) || 1))), String(Math.max(0, parseInt(v.dueDays, 10) || 0)),
+      start, end, assignees.join('、'), pj.type, pj.project, String(v.content).trim(), String(v.link || '').trim(),
+      v.notify === false ? '否' : '是', v.notifyDone ? '是' : '', old ? old.by : actor, old && !old.active ? '暫停' : '啟用',
+      old ? old.last : '', old ? old.createdAt : fmt_(new Date(), 'yyyy-MM-dd HH:mm')];
+    if (old) sh.getRange(old.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  } finally { lock.releaseLock(); }
+  const made = runRecurring_(today, id);
+  const res = bootstrap_(actor);
+  res.recurMade = made[id] || 0;
+  return res;
+}
+function api_recurStatus(token, id, active) {
+  const actor = mustManager_(token);
+  const r = readRecur_().filter(x => x.id === id)[0];
+  if (!r) throw new Error('找不到這個週期工作');
+  ss_().getSheetByName(SHEET.RECUR).getRange(r.row, 16).setValue(active ? '啟用' : '暫停');
+  let made = 0;
+  if (active) made = runRecurring_(fmt_(new Date(), 'yyyy-MM-dd'), id)[id] || 0;
+  const res = bootstrap_(actor); res.recurMade = made; return res;
+}
+function api_deleteRecur(token, id) {
+  const actor = mustManager_(token);
+  const r = readRecur_().filter(x => x.id === id)[0];
+  if (!r) throw new Error('找不到這個週期工作');
+  ss_().getSheetByName(SHEET.RECUR).deleteRow(r.row);
+  return bootstrap_(actor);
 }
