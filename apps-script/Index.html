@@ -1422,7 +1422,11 @@ const PROJ_COLORS = ['#2457D6','#0E7C86','#6A4FB5','#A23E7C','#4F7A1F','#4E5BC0'
 const TEMP_COLOR = '#5F6B7E';
 const PERSON_COLORS = ['#7446C6','#2457D6','#B4386A','#1E7B4F','#A85A16','#207CAE','#4E5BC0','#5E7A1E'];
 const SEG = [['done','完成','var(--teal)'],['review','待確認','var(--amber)'],['active','執行中','var(--blue)'],['todo','未開始','#D5D5DF']];
-const IS_DEMO = !(window.google && google.script && google.script.run);
+const HAS_GSR = !!(window.google && google.script && google.script.run);
+/* 一般網址版（GitHub Pages）：畫面放在一般網站，資料透過 Apps Script 的 doPost 存取，不需要 Google 轉址與第三方 Cookie */
+const API_URL = 'https:'+'\/\/script.google.com/macros/s/AKfycbwKzMAXKRRg7qaqtp4NLh76b9BRY0NK8VFE6akSqM6GDbtQswHnj6fhPP10ma8_zaQSxA/exec';
+const REMOTE = !HAS_GSR && /(^|\.)github\.io$/.test(location.hostname);
+const IS_DEMO = !HAS_GSR && !REMOTE;
 const S = {
   people:[], projects:[], tasks:[], config:{salutation:'今日工作進度報告如下：',title:'每日工作追蹤'}, today:'', af:{q:'',status:'未完成',who:''},
   me:null, token:null, admin:null, sets:null, isSuper:false, aiEnabled:false, reportedToday:false, aiPerson:{}, aiRange:null, tab:'mine', modal:null, login:{account:'',password:'',err:''},
@@ -1512,6 +1516,14 @@ const avatar = name => `<span class="av" style="background:${personColor(name)}"
 
 function api(fn,...args){
   if(IS_DEMO && fn!=='api_login' && fn!=='api_logout') args[0]=Demo.auth(args[0]);
+  if(REMOTE) return new Promise((res,rej)=>{
+    const slow=/^api_(ai|testAi|sendDailyReport|import)/.test(fn);
+    const timer=setTimeout(()=>rej(new Error(slow?'AI 處理時間過長，請稍後再試一次':'伺服器沒有回應，請重新整理再試一次')),slow?120000:30000);
+    fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),redirect:'follow'})
+      .then(r=>{ if(!r.ok) throw new Error('連線失敗（'+r.status+'），請稍後再試'); return r.json(); })
+      .then(j=>{ clearTimeout(timer); if(j&&j.ok) res(j.data); else rej(new Error((j&&j.error)||'伺服器回應錯誤')); })
+      .catch(e=>{ clearTimeout(timer); rej(e&&e.message&&/Failed to fetch|NetworkError|Load failed/.test(e.message)?new Error('連不上伺服器，請確認網路後再試一次'):e); });
+  });
   if(!IS_DEMO) return new Promise((res,rej)=>{
     const slow=/^api_(ai|testAi|sendDailyReport|import)/.test(fn);
     const timer=setTimeout(()=>rej(new Error(slow?'AI 處理時間過長，請稍後再試一次':'伺服器沒有回應，請重新整理再試一次')),slow?120000:30000);

@@ -215,6 +215,25 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/**
+ * 給「一般網址版」（GitHub Pages）用的入口：前端用 fetch 送 {fn, args}，這裡呼叫同名的 api_ 函式後回傳 JSON。
+ * 只開放 api_ 開頭的函式，權限檢查和 google.script.run 時完全一樣（每個 api_ 都會自己驗證登入權杖）。
+ * 這條路不經過 Google 的轉址頁，手機 Chrome 封鎖第三方 Cookie 時也能使用。
+ */
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = String(req.fn || '');
+    const f = /^api_[A-Za-z0-9]+$/.test(fn) ? globalThis[fn] : null;
+    if (typeof f !== 'function') throw new Error('不支援的操作');
+    out = { ok: true, data: f.apply(null, Array.isArray(req.args) ? req.args : []) };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
 /* ───────────── 登入 ───────────── */
 
 function api_login(account, password) {
