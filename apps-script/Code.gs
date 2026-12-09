@@ -908,7 +908,8 @@ function api_aiParseTasks(token, text, defaultDue) {
 function api_aiRange(token, from, to, who) {
   const actor = auth_(token);
   const me = findPerson_(getPeople_(), actor);
-  if (!me || me.role !== '主管') throw new Error('只有主管可以使用 AI 分析');
+  if (!me) throw new Error('請重新登入');
+  if (me.role !== '主管') who = actor; /* 員工只能分析自己的工作 */
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new Error('請選擇正確的日期區間');
   const today = fmt_(new Date(), 'yyyy-MM-dd');
   const people = getPeople_().filter(p => !who || p.name === who);
@@ -928,7 +929,7 @@ function api_aiRange(token, from, to, who) {
       '回報紀錄（最多 40 筆）：\n' + (logs.slice(-40).map(l => '- ' + l.time + ' #' + l.id + ' ' + l.status + ' ' + l.content).join('\n') || '- 無');
   }).filter(Boolean);
   if (!blocks.length) return '這段期間沒有任何工作或回報紀錄。';
-  const prompt = '請分析 ' + from + ' 至 ' + to + ' 期間' + (who ? '「' + who + '」' : '團隊各員工') + '的工作辦理狀況，給公司最高管理者閱讀。\n' +
+  const prompt = '請分析 ' + from + ' 至 ' + to + ' 期間' + (who ? '「' + who + '」' : '團隊各員工') + '的工作辦理狀況，' + (me.role === '主管' ? '給公司最高管理者閱讀' : '給本人自我回顧，語氣具體，最後給出接下來的建議') + '。\n' +
     '請依序輸出：\n## 整體概況（2～3 句，含完成件數與重點）\n## 各員工辦理狀況（每人 2～3 點：完成什麼、進行中重點、效率與回報情形）\n## 風險與卡關（逾期、等待外部過久、久未回報）\n## 建議（3 點以內，具體可執行）\n\n' +
     blocks.join('\n\n');
   return gemini_(prompt);
