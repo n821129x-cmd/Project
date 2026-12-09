@@ -995,7 +995,7 @@ html[data-theme=plain] .login-wrap{background:#F9FAFB!important}
 html[data-theme=plain] .wrap:not(.single){grid-template-columns:230px minmax(0,1fr)}
 html[data-theme=plain] .side{background:#F9FAFB;border:1px solid var(--line);border-radius:10px;padding:14px}
 }
-.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .th-opt{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
 .th-opt.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
 .th-prev{height:46px;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.08);display:grid;grid-template-rows:14px 1fr}
@@ -1266,6 +1266,108 @@ html[data-theme=sky] ::selection{background:#D4FEFA}
   html[data-theme=sky]{--panel:rgba(255,255,255,.9)}
 }
 @media (max-width:760px){html[data-theme=sky]{--glass-blur:14px}}
+/* ═════════ 主題：漸層淡藍（淺色頂欄） ═════════ */
+html[data-theme=pale]{--shell:rgba(255,255,255,.5);--shell-2:rgba(255,255,255,.14);--shell-ink:#3C4D66;
+  --bg:#D6E8FA;--panel:rgba(255,255,255,.72);--pink:#A82C28;--orange:#9C4A0B;--amber:#7E5700;--amber-ink:#6A4900;--pink:#A82C28;--orange:#9C4A0B;--amber:#7E5700;--amber-ink:#6A4900;--line:rgba(255,255,255,.55);--line-2:rgba(50,90,150,.22);
+  --ink:#13253F;--muted:#44546B;--faint:#475870;--gray-soft:rgba(255,255,255,.45);--track:rgba(40,80,150,.13);
+  --blue:#2A64C0;--blue-2:#8DB6EE;--blue-soft:rgba(42,100,192,.12);
+  --purple:#5552B0;--purple-soft:#EEEDFB;--purple-line:#D9D8F4;--purple-badge:#E2E1F7;--purple-ink:#2E2C6E;
+  --hero:#245BB0;--hero-2:#3A7AD6;--glass-blur:22px}
+html[data-theme=pale] body{background:#DCEBFB;color:var(--ink)}
+html[data-theme=pale] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(60vw 50vw at 8% 0%,#F4F9FF 0%,transparent 60%),
+  radial-gradient(55vw 45vw at 95% 12%,#9CC7F2 0%,transparent 62%),
+  radial-gradient(70vw 60vw at 70% 85%,#E3F1FF 0%,transparent 60%),
+  radial-gradient(50vw 50vw at 0% 90%,#A9CFF5 0%,transparent 60%),
+  linear-gradient(160deg,#EEF6FF,#C4DDF7 55%,#DCEBFB)}
+html[data-theme=pale] .hero .hero-btn{background:#fff!important;color:#2556A8!important;border-color:#fff!important}
+html[data-theme=pale] .hero .hero-ghost{background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important}
+html[data-theme=pale] .hero .hero-ghost:hover{border-color:#fff!important}
+html[data-theme=pale] .topbar{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border-bottom:1px solid rgba(255,255,255,.18)!important}
+html[data-theme=pale] .demo{background:rgba(255,244,212,.85)}
+html[data-theme=pale] .mark{background:#fff!important;color:#245BB0!important}
+html[data-theme=pale] .tab{border-radius:999px!important;padding:10px 18px!important;margin-bottom:10px;top:0!important;border:0!important}
+html[data-theme=pale] .tab:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
+html[data-theme=pale] .tab.on{background:rgba(255,255,255,.9)!important;color:#1E3F75!important;box-shadow:0 6px 20px rgba(30,60,120,.14)}
+html[data-theme=pale] .tab.on .ic{color:#1A7FA8!important}
+html[data-theme=pale] .role{background:rgba(255,255,255,.7);color:#33445E;border-color:rgba(50,90,150,.22)}
+html[data-theme=pale] .role.mgr{background:rgba(42,100,192,.14);color:#245BB0}
+html[data-theme=pale] .role.sup{background:#1E3F75;color:#fff}
+html[data-theme=pale] .topbar .role{background:rgba(255,255,255,.18);color:#fff;border-color:transparent}
+html[data-theme=pale] .tab.on .badge{background:rgba(42,100,192,.12);color:#245BB0}
+/* 玻璃面 */
+html[data-theme=pale] .imp-box,html[data-theme=pale] .ringbox,html[data-theme=pale] .dc,html[data-theme=pale] .card,html[data-theme=pale] .tile,html[data-theme=pale] .side,html[data-theme=pale] .cb-c,html[data-theme=pale] .bnav,html[data-theme=pale] .mx-wrap,html[data-theme=pale] .set-sec,html[data-theme=pale] .tbl-wrap{
+  background:var(--panel)!important;-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%);backdrop-filter:blur(var(--glass-blur)) saturate(140%);
+  border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 10px 30px rgba(30,60,120,.08),inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-theme=pale] .dc,html[data-theme=pale] .card,html[data-theme=pale] .cb-c,html[data-theme=pale] .ringbox{border-radius:22px}
+html[data-theme=pale] .tile{border-radius:18px!important}
+html[data-theme=pale] .side{border-radius:22px;padding:14px}
+html[data-theme=pale] .vt{border-radius:999px;overflow:hidden;background:rgba(255,255,255,.5)}
+html[data-theme=pale] .vt button{border-radius:999px}
+html[data-theme=pale] .cases{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme=pale] .cb-c.other{background:rgba(255,255,255,.38)!important}
+html[data-theme=pale] .dialog{background:rgba(250,255,255,.93);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.7);border-radius:22px}
+html[data-theme=pale] .overlay{background:rgba(20,40,80,.3);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-theme=pale] .inp,html[data-theme=pale] .ci,html[data-theme=pale] select,html[data-theme=pale] .cb-tools .search,html[data-theme=pale] .pj-tools .search,html[data-theme=pale] .side .search{background:rgba(255,255,255,.7)!important;border-color:rgba(255,255,255,.8)!important;border-radius:999px}
+html[data-theme=pale] textarea.inp{border-radius:14px}
+html[data-theme=pale] .btn{border-radius:999px;background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.8)}
+html[data-theme=pale] .btn:hover{background:rgba(255,255,255,.85)}
+html[data-theme=pale] .btn.ai{background:linear-gradient(135deg,#6C5CE7,#4B3FC4);border-color:transparent;color:#fff}
+html[data-theme=pale] .btn.ai:disabled{opacity:.55}
+html[data-theme=pale] .btn.danger{background:var(--pink);border-color:var(--pink);color:#fff}
+html[data-theme=pale] .btn.teal{background:rgba(230,244,236,.85);color:#18683F;border-color:#C3E2CF}
+html[data-theme=pale] .btn.pink{background:rgba(252,238,237,.85);color:#A92E28;border-color:#F1CFCC}
+html[data-theme=pale] .btn.primary{background:linear-gradient(135deg,#2391BB,#2A64C0);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(42,100,192,.28)}
+html[data-theme=pale] .btn.primary:hover{background:linear-gradient(135deg,#3F7DDA,#2256AA)}
+html[data-theme=pale] .btn.purple{background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.8);color:#245BB0}
+html[data-theme=pale] .pill{border-radius:999px;background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.8)}
+html[data-theme=pale] .pill.on{background:#1E3F75!important;border-color:#1E3F75!important;color:#fff!important}
+html[data-theme=pale] .seg{background:rgba(255,255,255,.4);border-radius:999px}
+html[data-theme=pale] .seg button{border-radius:999px}
+html[data-theme=pale] .seg button.on{background:#1E3F75;color:#fff}
+html[data-theme=pale] .ev,html[data-theme=pale] .qa-i{background:rgba(255,255,255,.55)}
+html[data-theme=pale] .viz{background:rgba(255,255,255,.28)!important}
+html[data-theme=pale] .cal-strip span.on{background:#1A7FA8}
+html[data-theme=pale] .cal-d{color:#1A7FA8}
+html[data-theme=pale] .hd-av{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 0 6px var(--ring)}
+html[data-theme=pale] .hd-n{border-color:rgba(255,255,255,.9)}
+html[data-theme=pale] table.mx thead th,html[data-theme=pale] table.mx .mx-who{background:rgba(250,255,255,.96)}
+html[data-theme=pale] .login-wrap{background:transparent!important}
+html[data-theme=pale] .login{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.7)!important;border-radius:24px!important}
+html[data-theme=pale] .login .brand{color:var(--ink)!important}
+html[data-theme=pale] .login .mark{background:#1A7FA8!important;color:#fff!important}
+/* 主視覺：酒紅漸層＋光暈 */
+html[data-theme=pale] .hero{background:radial-gradient(90% 120% at 100% 0%,rgba(255,255,255,.28) 0%,transparent 60%),radial-gradient(60% 80% at 0% 100%,rgba(160,205,255,.3) 0%,transparent 70%),linear-gradient(135deg,#2556A8 0%,#2F6AC6 55%,#3C7ED8 100%)!important;border:1px solid rgba(255,255,255,.25)!important;box-shadow:0 18px 40px rgba(30,70,150,.28)}
+html[data-theme=pale] .hero-tag{background:rgba(255,255,255,.16)}
+html[data-theme=pale] .hero-btn{color:#2556A8}
+html[data-theme=pale] .hero-av{border-color:#2F6AC6}
+/* 圖表：酒紅＋斜線 */
+html[data-theme=pale] .wb-s:nth-of-type(2){background:repeating-linear-gradient(135deg,#9CC7F2 0 4px,#E3F1FF 4px 8px)!important}
+html[data-theme=pale] .wb-s:nth-of-type(3){background:#1E3F75!important}
+html[data-theme=pale] .lg span:nth-child(1) i{background:#1E3F75!important}
+html[data-theme=pale] .lg span:nth-child(2) i{background:repeating-linear-gradient(135deg,#9CC7F2 0 2px,#E3F1FF 2px 4px)!important}
+html[data-theme=pale] .rk-b i{background:linear-gradient(90deg,#1A7FA8,#9CC7F2)}
+html[data-theme=pale] .stbar{background:rgba(255,255,255,.4)}
+html[data-theme=pale] ::selection{background:#E3F1FF}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html[data-theme=pale]{--panel:rgba(255,255,255,.9)}
+}
+@media (max-width:760px){html[data-theme=pale]{--glass-blur:14px}}
+/* 漸層淡藍：頂欄是淺色，字與 LOGO 改深色 */
+html[data-theme=pale] .topbar{color:var(--ink)!important;border-bottom:1px solid rgba(255,255,255,.8)!important;box-shadow:0 4px 20px rgba(30,60,120,.06)}
+html[data-theme=pale] .brand,html[data-theme=pale] .brand-sys{color:var(--ink)!important}
+html[data-theme=pale] .brand-sys{border-left-color:rgba(50,90,150,.25)}
+html[data-theme=pale] .brand .logo-l{display:none}
+html[data-theme=pale] .brand .logo-d{display:block}
+html[data-theme=pale] .who{color:var(--ink)!important;border-color:rgba(50,90,150,.22)!important;background:rgba(255,255,255,.5)!important}
+html[data-theme=pale] .topbar .role{background:rgba(42,100,192,.12)!important;color:#2A64C0!important}
+html[data-theme=pale] .out{color:var(--muted)!important;border-color:rgba(50,90,150,.22)!important;background:rgba(255,255,255,.5)!important}
+html[data-theme=pale] .out:hover{color:var(--ink)!important}
+html[data-theme=pale] .tab{color:var(--muted)!important}
+html[data-theme=pale] .tab:hover{background:rgba(255,255,255,.6)!important;color:var(--ink)!important}
+html[data-theme=pale] .tab.on{background:#fff!important;color:var(--ink)!important}
+html[data-theme=pale] .tab .badge{background:rgba(42,100,192,.12)!important;color:#2A64C0!important;border:0}
+@media (max-width:760px){html[data-theme=pale] .brand .logo-d{display:none!important}}
 /* ═════════ 往下捲動時浮現 ═════════ */
 .rv{opacity:0;transform:translateY(22px) scale(.985);filter:blur(6px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1),filter .7s ease;transition-delay:var(--rd,0ms)}
 .rv.in{opacity:1;transform:none;filter:none}
@@ -1384,7 +1486,8 @@ function store(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setIte
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 const THEMES=[
   {k:'glass',n:'玫瑰霧玻璃',d:'預設・霧面玻璃',c:['#6E2840','linear-gradient(160deg,#E2CBCB,#B4949A)','#2A1820','rgba(255,247,248,.75)']},
-  {k:'sky',n:'晴空漸層',d:'黃・藍・薄荷',c:['#167DA3','linear-gradient(160deg,#FFE28D,#31A7CF 60%,#D4FEFA)','#31A7CF','rgba(255,255,255,.75)']}];
+  {k:'sky',n:'晴空漸層',d:'黃・藍・薄荷',c:['#167DA3','linear-gradient(160deg,#FFE28D,#31A7CF 60%,#D4FEFA)','#31A7CF','rgba(255,255,255,.75)']},
+  {k:'pale',n:'漸層淡藍',d:'淺藍・清爽',c:['rgba(255,255,255,.9)','linear-gradient(160deg,#F4F9FF,#C4DDF7 60%,#E3F1FF)','#2A64C0','rgba(255,255,255,.8)']}];
 function applyTheme(k){ if(!THEMES.some(t=>t.k===k)) k='glass'; if(k==='navy') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',k); }
 applyTheme(load('dtt.theme')||'glass');
 function themePicker(){
