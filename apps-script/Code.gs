@@ -15,9 +15,57 @@
  *   員工：自行新增工作、開始、回報、提報完成（送主管確認），只看得到自己的工作
  */
 
-const SHEET = { PEOPLE: '人員', TASKS: '代辦事項', LOG: '回報歷程', CONFIG: '設定', REPORTS: '日報', LEAVES: '請假' };
+const SHEET = { PEOPLE: '人員', TASKS: '代辦事項', LOG: '回報歷程', CONFIG: '設定', REPORTS: '日報', LEAVES: '請假', EVENTS: '行事曆', PROJECTS: '專案', RECUR: '週期工作' };
 const REPORT_COLS = ['日期', '姓名', '寄出時間', '回報說明', 'AI摘要', '工作數'];
+const RECUR_COLS = ['編號', '頻率', '星期', '每月日', '期限天數', '開始日', '結束日', '承辦人', '類型', '專案', '工作內容', '連結', '寄信通知', '完成通知', '建立者', '狀態', '上次建立', '建立時間'];
 const LEAVE_COLS = ['ID', '姓名', '開始日期', '結束日期', '時段', '假別', '原因', '登記人', '登記時間'];
+const EVENT_COLS = ['ID', '日期', '結束日期', '開始時間', '結束時間', '行程', '地點', '參與者', '說明', '建立人', '建立時間'];
+const PROJECT_COLS = ['案號', '專案名稱', '狀態', '備註'];
+const OTHER_PROJECT = '其他交辦事項';
+const DEFAULT_PROJECTS = [
+  ['TSD115004', '建築模組化推廣計畫(二)'],
+  ['TSD113001', '113年至114年圖資倉儲管理系統維運及圖資管理勞務服務案'],
+  ['TSD111011', '桃園圖資案三期'],
+  ['TSD113003', '桃園圖資案四期'],
+  ['TSD114015', '桃園平台四期'],
+  ['TSD114001', '桃園平台三期'],
+  ['TSD111004', '中欣開發(維管系統)'],
+  ['TSD114008', '南港機場案2'],
+  ['TSD113007', '住都中心平台建置顧問案'],
+  ['TSD113018', '台電工程減碳研究案(台電研究所)'],
+  ['TSD115006', '循環建築設計整合標準化及數位化評估之研究建構結合生命週期成本 (LCC) 之循環建築整合評估模式'],
+  ['TSD113019', '台達循環經濟比賽(第二期)'],
+  ['TAR115001', '自主研究案'],
+  ['TSD113014', '[臺北市都發局]社會住宅整合服務暨圖文管理機制第三階段委託專業服務案'],
+  ['TSD112007', '北市長期修繕計畫'],
+  ['TSD114010', '[臺北市都發局]社會住宅整合服務暨圖文管理機制第四階段委託專業服務案'],
+  ['TSD110003', '日勝生彰濱BOT案設計施工共管資料環境顧問服務'],
+  ['TSD111006', '漢唐-高科技廠房案'],
+  ['TSD112008', '亞新工程郵局案'],
+  ['TSD112005', '帆宣系統科技ISO19650導入案'],
+  ['TSD114014', '久年ISO19650'],
+  ['TSD114007', '住都中心PMIS導入'],
+  ['TSD114003', '住都中心圖資案'],
+  ['TSD111010', '寶鼎PMIS導入'],
+  ['TAR112001', 'ISO27001'],
+  ['TSD113002', '瑞鋒PMIS導入案'],
+  ['TSD113011', '國家住宅及都市更新中心危老協參重建成本審查委託專業服務案'],
+  ['', '中經院審查(委員&專管)'],
+  ['TSD110009', '浩然敬老院(專管案)(一個月一次)'],
+  ['TSD110008', '西松國小(一個月報告一次)'],
+  ['TSD110011', '1.秀峰高級中學老舊校舍(忠孝樓及仁愛樓)整建-規劃、設計諮詢審查及施工監造；2.新北市三重區興穀國民小學操場興建地下停車場工程-規劃、設計諮詢審查及施工監造(一個月報告一次)'],
+  ['TSD110006', '卜大整體衛浴型錄系統'],
+  ['TSC111006D', '麗明碳盤查案'],
+  ['TSD113004', '經濟部產業園區管理局「園區開發專案執行計畫」'],
+  ['TSD113005', '蘇澳溪分洪道碳足跡盤查工作研擬'],
+  ['TSD112013', '海悅建設-工程減碳策略及PAS 2080碳管理導入'],
+  ['TSD113016', '海悅國際大樓-工程碳管理導入'],
+  ['TSD113016', '海悅國際大樓-工程碳管理導入(BIM)'],
+  ['TSD113006', '石門水庫至新竹聯通管－隧道銜接段工程碳足跡盤查作業輔導'],
+  ['TSD114009', '114~115年國際(內)商港生態暨減碳檢核工作'],
+  ['TSD114013', '遠雄接待中心減碳評估認證'],
+  ['TSD115002', 'Geobrugg減碳評估認證']
+];
 const LEAVE_KINDS = ['特休', '事假', '病假', '公假', '補休', '婚假', '喪假', '產假', '陪產假', '其他'];
 const LEAVE_PARTS = ['全天', '上午', '下午'];
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
@@ -93,13 +141,16 @@ function setup() {
   ensureSheet_(ss, SHEET.CONFIG, ['項目', '值', '說明'], CONFIG_DEFAULTS);
   ensureSheet_(ss, SHEET.REPORTS, REPORT_COLS);
   ensureSheet_(ss, SHEET.LEAVES, LEAVE_COLS).getRange('A:G').setNumberFormat('@');
+  ensureSheet_(ss, SHEET.EVENTS, EVENT_COLS).getRange('A:I').setNumberFormat('@');
+  ensureSheet_(ss, SHEET.RECUR, RECUR_COLS).getRange('A:R').setNumberFormat('@');
+  ensureProjects_(ss);
   ['工作表1', 'Sheet1'].forEach(n => {
     const s = ss.getSheetByName(n);
     if (s && s.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(s);
   });
 }
 
-const TRIGGER_FNS = ['dailyDigest', 'scanInbox', 'eveningReminder'];
+const TRIGGER_FNS = ['dailyDigest', 'scanInbox', 'eveningReminder', 'recurringRun'];
 
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach(tr => {
@@ -110,6 +161,7 @@ function installTriggers() {
   if (isNaN(h) || h < 0 || h > 23) h = 8;
   ScriptApp.newTrigger('dailyDigest').timeBased().everyDays(1).atHour(h).inTimezone(TZ).create();
   ScriptApp.newTrigger('scanInbox').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('recurringRun').timeBased().everyDays(1).atHour(Math.max(0, h - 2)).inTimezone(TZ).create();
   const rt = reminderTime_(cfg);
   ScriptApp.newTrigger('eveningReminder').timeBased().everyDays(1).atHour(rt.h).nearMinute(rt.m).inTimezone(TZ).create();
 }
@@ -161,6 +213,25 @@ function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(String(cfg['系統名稱'] || '每日工作追蹤'))
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/**
+ * 給「一般網址版」（GitHub Pages）用的入口：前端用 fetch 送 {fn, args}，這裡呼叫同名的 api_ 函式後回傳 JSON。
+ * 只開放 api_ 開頭的函式，權限檢查和 google.script.run 時完全一樣（每個 api_ 都會自己驗證登入權杖）。
+ * 這條路不經過 Google 的轉址頁，手機 Chrome 封鎖第三方 Cookie 時也能使用。
+ */
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = String(req.fn || '');
+    const f = /^api_[A-Za-z0-9]+$/.test(fn) ? globalThis[fn] : null;
+    if (typeof f !== 'function') throw new Error('不支援的操作');
+    out = { ok: true, data: f.apply(null, Array.isArray(req.args) ? req.args : []) };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /* ───────────── 登入 ───────────── */
@@ -238,6 +309,7 @@ function bootstrap_(actor) {
   const all = getPeople_();
   const meP = findPerson_(all, actor);
   if (meP && meP.super) ensureTriggers_();
+  recurCatchUp_();
   const people = all.map(p => ({ name: p.name, role: p.role, hasEmail: !!p.email }));
   const me = findPerson_(all, actor);
   let tasks = [], projects = [];
@@ -250,12 +322,14 @@ function bootstrap_(actor) {
     me: me ? me.name : '',
     people: people,
     projects: projects,
+    projectList: readProjects_().map(x => ({ code: x.code, name: x.name, active: x.active, note: x.note })),
     tasks: tasks.map(toClient_),
     isSuper: !!(me && me.super),
     aiEnabled: !!geminiKey_(),
     reportedToday: me ? reportedOn_(me.name, fmt_(new Date(), 'yyyy-MM-dd')) : false,
     myEmail: me ? me.email : '',
     leaveToday: leaveMap_(readLeaves_(), fmt_(new Date(), 'yyyy-MM-dd')),
+    recurring: me && me.role === '主管' ? readRecur_().map(recurClient_) : [],
     config: { salutation: reportHeader_(cfg), title: String(cfg['系統名稱'] || '每日工作追蹤') },
     today: fmt_(new Date(), 'yyyy-MM-dd')
   };
@@ -280,6 +354,7 @@ function api_createTask(token, p) {
   if (!assignee) throw new Error('請選擇承辦人');
   if (!findPerson_(people, assignee)) throw new Error('人員表找不到承辦人：' + assignee);
   const selfAdd = assignee === actor;
+  const pj = checkProject_(p.type, p.project, null);
   let owner = actor;
   if (!mgr) {
     const managers = people.filter(x => x.role === '主管');
@@ -292,9 +367,9 @@ function api_createTask(token, p) {
     const now = new Date();
     t = {
       id: nextId_(readTasks_()),
-      type: p.type === '臨時代辦' ? '臨時代辦' : '專案執行',
+      type: pj.type,
       source: (mgr && !selfAdd) ? '主管交辦' : '自行新增',
-      project: String(p.project || '').trim(),
+      project: pj.project,
       content: String(p.content).trim(),
       owner: owner, assignee: assignee,
       due: parseDate_(p.due),
@@ -359,6 +434,45 @@ function api_reassign(token, id, newAssignee) {
   writeTask_(t);
   log_(t.id, actor, t.status, t.progress, '轉派：' + old + ' → ' + newAssignee, '網頁');
   sendAssignMail_(t, people, '此工作由 ' + old + ' 轉派給您。');
+  return bootstrap_(actor);
+}
+
+/** 修改工作：主管可改任何工作；員工只能改自己新增、尚未完成的工作 */
+function api_editTask(token, id, p) {
+  const actor = auth_(token);
+  const people = getPeople_();
+  p = p || {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let changes = [], t;
+  try {
+    t = mustFindTask_(id);
+    const mgr = isManager_(people, actor);
+    if (!mgr && !(t.assignee === actor && t.source === '自行新增')) throw new Error('只能修改自己新增的工作，其他工作請主管修改');
+    if (t.status === '完成') throw new Error('已完成的工作不能修改');
+    const pj = checkProject_(p.type, p.project, t.project);
+    const type = pj.type;
+    const project = pj.project;
+    const content = String(p.content || '').trim();
+    const link = String(p.link || '').trim();
+    if (!content) throw new Error('請填寫工作內容');
+    if (type === '專案執行' && !project) throw new Error('專案執行請填專案名稱');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.due || ''))) throw new Error('請選擇需完成日期');
+    const oldDue = t.due ? dateStr_(t.due) : '', newDue = String(p.due);
+    if (t.type !== type) changes.push('類型：' + t.type + ' → ' + type);
+    if ((t.project || '') !== project) changes.push('專案：' + (t.project || '（無）') + ' → ' + (project || '（無）'));
+    if (t.content !== content) changes.push('內容：' + t.content + ' → ' + content);
+    if (oldDue !== newDue) changes.push('期限：' + oldDue + ' → ' + newDue);
+    if ((t.link || '') !== link) changes.push('連結已更新');
+    if (!changes.length) return bootstrap_(actor);
+    t.type = type; t.project = project; t.content = content; t.link = link;
+    t.due = parseDate_(newDue);
+    t.updatedAt = new Date();
+    writeTask_(t);
+  } finally {
+    lock.releaseLock();
+  }
+  log_(t.id, actor, t.status, t.progress, '修改：' + changes.join('；'), '網頁');
   return bootstrap_(actor);
 }
 
@@ -657,15 +771,18 @@ const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemi
 let LAST_AI_MODEL = '';
 
 /** 呼叫 Gemini；遇到暫時忙碌（429/500/503）會重試，仍失敗就自動改用其他模型 */
-function gemini_(prompt, keyOverride, modelOverride, budgetMs) {
+function gemini_(prompt, keyOverride, modelOverride, budgetMs, opts) {
   const key = keyOverride || geminiKey_();
   if (!key) throw new Error('尚未設定 Gemini API 金鑰：請最高管理者到「系統設定」分頁貼上金鑰');
   const first = modelOverride || String(getConfig_()['Gemini模型'] || DEFAULT_MODEL).trim();
   const models = [first].concat(FALLBACK_MODELS.filter(m => m !== first));
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: '你是工程顧問公司的專案助理，使用繁體中文（台灣用語）撰寫，語氣精簡、具體、客觀，不要捏造資料中沒有的內容。輸出用簡單的 Markdown（## 小標、- 條列、**粗體**），不要使用表格。' }] },
+  opts = opts || {};
+  const req = {
+    systemInstruction: { parts: [{ text: opts.system || '你是工程顧問公司的專案助理，使用繁體中文（台灣用語）撰寫，語氣精簡、具體、客觀，不要捏造資料中沒有的內容。輸出用簡單的 Markdown（## 小標、- 條列、**粗體**），不要使用表格。' }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }]
-  });
+  };
+  if (opts.json) req.generationConfig = { responseMimeType: 'application/json', temperature: 0.1 };
+  const body = JSON.stringify(req);
   const started = Date.now();
   let lastBusy = '';
   for (let mi = 0; mi < models.length; mi++) {
@@ -750,11 +867,68 @@ function api_aiPerson(token, name) {
   return gemini_(prompt);
 }
 
+/** 主管：把打字／貼上的工作清單交給 AI 整理成匯入用的表格列 */
+function api_aiParseTasks(token, text, defaultDue) {
+  mustManager_(token);
+  text = String(text || '').trim();
+  if (!text) throw new Error('請先輸入或貼上工作內容');
+  if (text.length > 20000) throw new Error('文字太長（超過 2 萬字），請分成幾次整理');
+  const people = getPeople_();
+  const today = fmt_(new Date(), 'yyyy-MM-dd');
+  const plist = readProjects_().filter(x => x.active);
+  const projects = plist.length ? plist.map(x => (x.code ? x.code + ' ' : '') + x.name) : readTasks_().map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 80);
+  const roster = people.map(p => p.name + (p.line && p.line !== p.name ? '（LINE：' + p.line + '）' : '')).join('、');
+  const system = '你是工程顧問公司的專案助理，負責把主管或同仁打的工作清單，整理成系統可以匯入的資料。只輸出 JSON，不要任何說明文字。不可捏造原文沒有的內容。';
+  const prompt = '今天是 ' + today + '（台灣時間）。請把下面的文字整理成工作清單，輸出 JSON 陣列，每一件工作一個物件，欄位：\n' +
+    '- assignee：承辦人姓名，必須是人員名單中的「姓名」；文字中出現 LINE 名稱、全名或暱稱時，換成對應的姓名。像「宇婷預計事項如下：」這類標題，代表後面的工作都屬於這個人，直到出現下一個人。看不出是誰就填空字串。\n' +
+    '- type：有專案名稱填「專案執行」，否則填「臨時代辦」。\n' +
+    (plist.length ? '- project：從【專案列表】挑出最符合的一個，只填列表裡的「專案名稱」原文（不含案號）；文字裡的簡稱或案號也要對應過去（例如「北市圖資案」可能對應社會住宅整合服務暨圖文管理機制）。找不到相符的就填空字串，視為其他交辦事項。\n' : '- project：專案或案件名稱（例如「國家住都中心-PMIS案」「北市圖資案」）。通常是工作開頭、逗號前的案名；優先使用既有專案名稱的寫法。沒有就填空字串。\n') +
+    '- content：工作內容本身，去掉編號、案名與括號中的進度說明，保持原意與原用詞。\n' +
+    '- due：需完成日期 yyyy-MM-dd。文字有寫「11/30前完成」「今日完成」「明天」等才填（今日完成＝今天）；沒寫就填空字串，不要自己推測。\n' +
+    '- progress：文字中的百分比數字（例如 40% 或 (69%) 填 40、69），沒有填空字串。\n' +
+    '- status：只能是「未開始」「進行中」「等待外部」「暫停」「完成」或空字串。寫「已完成」→完成；「待○○確認／等待○○／需○○協助」→等待外部；「暫停／暫緩／擱置」→暫停；有進度或「辦理中、調整中、撰寫中」→進行中；看不出來填空字串。\n' +
+    '- waitingFor：狀態是等待外部時，等待的對象（例如「叡揚」「住都中心」），否則空字串。\n' +
+    '- latest：括號或後半段的進度說明（例如「目前辦理至八德三號，先進行其他社宅的元件資訊更新」），沒有填空字串。\n' +
+    '- link：工作下一行或文字中的網址，沒有填空字串。\n' +
+    '忽略開頭的 @提及、問候語與「謝謝」。編號跳號或格式不一致沒關係，每一條工作都要保留，不要合併或刪減。\n\n' +
+    '【人員名單】' + roster + '\n' +
+    (plist.length ? '【專案列表】\n' + projects.join('\n') : '【既有專案名稱】' + (projects.length ? projects.join('、') : '（無）')) + '\n\n' +
+    '【要整理的文字】\n' + text;
+  const raw = gemini_(prompt, null, null, 90000, { json: true, system: system });
+  let arr;
+  try {
+    const m = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+    arr = JSON.parse(m.slice(m.indexOf('['), m.lastIndexOf(']') + 1));
+  } catch (e) {
+    throw new Error('AI 回傳的格式無法辨識，請再試一次（或把文字分成幾段）');
+  }
+  if (!Array.isArray(arr)) throw new Error('AI 回傳的格式無法辨識，請再試一次');
+  const names = people.map(p => p.name);
+  const byLine = {}; people.forEach(p => { if (p.line) byLine[String(p.line).trim()] = p.name; });
+  const s_ = v => (v == null ? '' : String(v)).trim();
+  const rows = arr.filter(o => o && s_(o.content)).map(o => {
+    let who = s_(o.assignee);
+    if (who && names.indexOf(who) < 0) who = byLine[who] || names.find(n => who.indexOf(n) >= 0 || n.indexOf(who) >= 0) || who;
+    const pg = parseFloat(String(o.progress == null ? '' : o.progress).replace('%', ''));
+    const st = s_(o.status) ? (normStatus_(s_(o.status)) || '') : '';
+    let pname = s_(o.project);
+    if (pname && plist.length) pname = resolveProject_(plist, pname) || pname;
+    return {
+      assignee: who, type: !pname ? '臨時代辦' : '專案執行', project: pname, content: s_(o.content),
+      due: /^\d{4}-\d{2}-\d{2}$/.test(s_(o.due)) ? s_(o.due) : '', progress: isNaN(pg) ? '' : Math.max(0, Math.min(100, Math.round(pg))),
+      status: st === '待確認' ? '進行中' : st, waitingFor: st === '等待外部' ? s_(o.waitingFor) : '', latest: s_(o.latest), link: s_(o.link)
+    };
+  });
+  if (!rows.length) throw new Error('AI 沒有整理出任何工作，請確認文字內容');
+  return { rows: rows, model: LAST_AI_MODEL || '' };
+}
+
 /** 最高管理者：指定區間的員工辦理狀況分析 */
 function api_aiRange(token, from, to, who) {
   const actor = auth_(token);
   const me = findPerson_(getPeople_(), actor);
-  if (!me || me.role !== '主管') throw new Error('只有主管可以使用 AI 分析');
+  if (!me) throw new Error('請重新登入');
+  if (me.role !== '主管') who = actor; /* 員工只能分析自己的工作 */
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new Error('請選擇正確的日期區間');
   const today = fmt_(new Date(), 'yyyy-MM-dd');
   const people = getPeople_().filter(p => !who || p.name === who);
@@ -774,7 +948,7 @@ function api_aiRange(token, from, to, who) {
       '回報紀錄（最多 40 筆）：\n' + (logs.slice(-40).map(l => '- ' + l.time + ' #' + l.id + ' ' + l.status + ' ' + l.content).join('\n') || '- 無');
   }).filter(Boolean);
   if (!blocks.length) return '這段期間沒有任何工作或回報紀錄。';
-  const prompt = '請分析 ' + from + ' 至 ' + to + ' 期間' + (who ? '「' + who + '」' : '團隊各員工') + '的工作辦理狀況，給公司最高管理者閱讀。\n' +
+  const prompt = '請分析 ' + from + ' 至 ' + to + ' 期間' + (who ? '「' + who + '」' : '團隊各員工') + '的工作辦理狀況，' + (me.role === '主管' ? '給公司最高管理者閱讀' : '給本人自我回顧，語氣具體，最後給出接下來的建議') + '。\n' +
     '請依序輸出：\n## 整體概況（2～3 句，含完成件數與重點）\n## 各員工辦理狀況（每人 2～3 點：完成什麼、進行中重點、效率與回報情形）\n## 風險與卡關（逾期、等待外部過久、久未回報）\n## 建議（3 點以內，具體可執行）\n\n' +
     blocks.join('\n\n');
   return gemini_(prompt);
@@ -944,66 +1118,237 @@ function api_deleteLeave(token, id) {
   return r;
 }
 
-/* ───────────── 花園廣場 ───────────── */
+/* ───────────── 專案列表 ───────────── */
 
-/** 廣場資料：每個人的造型、件數（只有數字，不含工作內容）與位置 */
-function api_plaza(token) {
-  const actor = auth_(token);
-  const today = fmt_(new Date(), 'yyyy-MM-dd');
-  const tasks = readTasks_();
-  const props = PropertiesService.getScriptProperties().getProperties();
-  const lv = leaveMap_(readLeaves_(), today);
-  return {
-    me: actor,
-    people: getPeople_().map(p => {
-      const mine = tasks.filter(t => t.assignee === p.name);
-      const open = mine.filter(t => t.status !== '完成');
-      let pos = null;
-      try { pos = props['pos_' + p.name] ? JSON.parse(props['pos_' + p.name]) : null; } catch (e) { pos = null; }
+function ensureProjects_(ss) {
+  ss = ss || ss_();
+  if (ss.getSheetByName(SHEET.PROJECTS)) return;
+  const sh = ensureSheet_(ss, SHEET.PROJECTS, PROJECT_COLS);
+  sh.getRange('A:D').setNumberFormat('@');
+  if (DEFAULT_PROJECTS.length) sh.getRange(2, 1, DEFAULT_PROJECTS.length, 4).setValues(DEFAULT_PROJECTS.map(r => [r[0], r[1], '進行中', '']));
+}
+
+let PROJ_CACHE_ = null;  // 同一次執行內重複讀取時共用，寫入後清掉
+function readProjects_() {
+  if (PROJ_CACHE_) return PROJ_CACHE_;
+  ensureProjects_();
+  const sh = ss_().getSheetByName(SHEET.PROJECTS);
+  if (!sh || sh.getLastRow() < 2) return (PROJ_CACHE_ = []);
+  const list = sh.getRange(2, 1, sh.getLastRow() - 1, PROJECT_COLS.length).getValues()
+    .map((r, i) => ({ row: i + 2, code: String(r[0] || '').trim(), name: String(r[1] || '').trim(), status: String(r[2] || '').trim() || '進行中', note: String(r[3] || '') }))
+    .filter(x => x.name)
+    .map(x => Object.assign(x, { active: x.status !== '結案' }));
+  return (PROJ_CACHE_ = list);
+}
+
+const pkey_ = v => String(v || '').replace(/[\s「」『』"']/g, '').toLowerCase();
+
+/** 依名稱或案號找專案，回傳專案名稱；找不到回傳空字串 */
+function resolveProject_(list, v) {
+  const k = pkey_(v);
+  if (!k) return '';
+  let hit = list.find(x => pkey_(x.name) === k) || list.find(x => x.code && pkey_(x.code) === k);
+  if (!hit) { const m = String(v).match(/[A-Z]{3}\s*\d{6}[A-Z]?/i); if (m) hit = list.find(x => x.code && pkey_(x.code) === pkey_(m[0])); }
+  return hit ? hit.name : '';
+}
+
+/**
+ * 工作的專案檢查：有專案列表時，專案執行必須選列表裡（進行中）的專案；
+ * 空白或「其他交辦事項」＝臨時代辦。keep：修改時保留原本的舊名稱也可以。
+ */
+function checkProject_(type, project, keep) {
+  const raw = String(project || '').trim();
+  if (/臨時/.test(String(type || '')) || !raw || raw === OTHER_PROJECT) return { type: '臨時代辦', project: '' };
+  const list = readProjects_();
+  if (!list.length) return { type: '專案執行', project: raw };
+  if (keep && raw === keep) return { type: '專案執行', project: raw };
+  const name = resolveProject_(list.filter(x => x.active), raw);
+  if (!name) throw new Error('專案「' + raw + '」不在專案列表，請從清單選擇，或選「' + OTHER_PROJECT + '」');
+  return { type: '專案執行', project: name };
+}
+
+/** 最高管理者：新增或修改專案；改名時，使用舊名稱的工作一起更新 */
+function api_saveProject(token, p, original) {
+  const actor = mustSuper_(token);
+  p = p || {};
+  const code = String(p.code || '').replace(/\s+/g, '').toUpperCase();
+  const name = String(p.name || '').trim().slice(0, 200);
+  const status = p.status === '結案' ? '結案' : '進行中';
+  const note = String(p.note || '').trim().slice(0, 300);
+  if (!name) throw new Error('請輸入專案名稱');
+  if (name === OTHER_PROJECT) throw new Error('「' + OTHER_PROJECT + '」是保留選項，不用新增');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  let renamed = 0;
+  try {
+    const list = readProjects_();
+    const sh = sheet_(SHEET.PROJECTS);
+    const dup = list.find(x => x.name === name && x.name !== original);
+    if (dup) throw new Error('已經有「' + name + '」這個專案');
+    if (original) {
+      const old = list.find(x => x.name === original);
+      if (!old) throw new Error('找不到專案「' + original + '」，可能已被刪除');
+      sh.getRange(old.row, 1, 1, 4).setValues([[code, name, status, note]]);
+      PROJ_CACHE_ = null;
+      if (name !== original) {
+        const tasks = readTasks_().filter(t => t.project === original);
+        tasks.forEach(t => { t.project = name; writeTask_(t); });
+        renamed = tasks.length;
+      }
+    } else {
+      sh.appendRow([code, name, status, note]);
+      PROJ_CACHE_ = null;
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  const r = bootstrap_(actor);
+  r.renamed = renamed;
+  return r;
+}
+
+/** 最高管理者：刪除專案（還有工作使用時不能刪，請改成結案） */
+function api_deleteProject(token, name) {
+  const actor = mustSuper_(token);
+  const used = readTasks_().filter(t => t.project === name).length;
+  if (used) throw new Error('還有 ' + used + ' 件工作使用「' + name + '」，不能刪除；可以把狀態改成「結案」');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const hit = readProjects_().find(x => x.name === name);
+    if (!hit) throw new Error('找不到專案「' + name + '」');
+    sheet_(SHEET.PROJECTS).deleteRow(hit.row);
+    PROJ_CACHE_ = null;
+  } finally {
+    lock.releaseLock();
+  }
+  return bootstrap_(actor);
+}
+
+/** 最高管理者：Excel 匯入專案（依專案名稱新增或更新） */
+function api_importProjects(token, rows) {
+  const actor = mustSuper_(token);
+  const result = { added: 0, updated: 0, errors: [] };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = sheet_(SHEET.PROJECTS);
+    (rows || []).forEach((r, i) => {
+      const name = String(r.name || '').trim();
+      const code = String(r.code || '').replace(/\s+/g, '').toUpperCase();
+      if (!name) { if (code) result.errors.push('第 ' + (r._row || i + 2) + ' 列：專案名稱空白'); return; }
+      if (name === OTHER_PROJECT || /備標/.test(code)) return;
+      const status = /結案|停用/.test(String(r.status || '')) ? '結案' : '進行中';
+      const hit = readProjects_().find(x => x.name === name);
+      if (hit) { sh.getRange(hit.row, 1, 1, 4).setValues([[code || hit.code, name, status, String(r.note || hit.note || '')]]); result.updated++; }
+      else { sh.appendRow([code, name, status, String(r.note || '')]); result.added++; }
+      PROJ_CACHE_ = null;
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  result.data = bootstrap_(actor);
+  return result;
+}
+
+/* ───────────── 行事曆 ───────────── */
+
+function readEvents_() {
+  const sh = ss_().getSheetByName(SHEET.EVENTS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, EVENT_COLS.length).getValues()
+    .filter(r => String(r[0]).trim() && String(r[5]).trim())
+    .map(r => {
+      const from = dateStr_(r[1]);
+      const tm = v => v instanceof Date ? fmt_(v, 'HH:mm') : String(v || '').trim().slice(0, 5);
       return {
-        name: p.name, role: p.role, super: !!p.super, gender: p.gender, avatar: p.avatar,
-        open: open.length,
-        overdue: open.filter(t => isOverdue_(t, today)).length,
-        review: open.filter(t => t.status === '待確認').length,
-        waiting: open.filter(t => t.status === '等待外部').length,
-        paused: open.filter(t => t.status === '暫停').length,
-        todo: open.filter(t => t.status === '未開始').length,
-        doneWeek: mine.filter(t => t.status === '完成' && t.doneAt instanceof Date && (Date.now() - t.doneAt.getTime()) < 7 * 864e5).length,
-        bal: open.map(t => isOverdue_(t, today) ? 'od' : t.status === '待確認' ? 'review' : t.status === '等待外部' ? 'wait' : t.status === '暫停' ? 'pause' : t.status === '未開始' ? 'todo' : 'doing')
-          .sort((x, y) => ['od', 'review', 'wait', 'pause', 'doing', 'todo'].indexOf(x) - ['od', 'review', 'wait', 'pause', 'doing', 'todo'].indexOf(y)),
-        leave: lv[p.name] || '',
-        x: pos ? pos.x : null, y: pos ? pos.y : null
+        id: String(r[0]).trim(), from: from, to: dateStr_(r[2]) || from, start: tm(r[3]), end: tm(r[4]),
+        title: String(r[5]).trim(), place: String(r[6] || '').trim(), who: String(r[7] || '').trim() || '全員',
+        note: String(r[8] || ''), by: String(r[9] || '').trim()
       };
-    })
+    });
+}
+function eventFor_(e, name) { return e.who === '全員' || supList_(e.who).indexOf(name) >= 0 || e.by === name; }
+
+/** 行事曆：指定區間的行程與請假（主管看全部；員工看自己的與「全員」行程） */
+function api_calendar(token, from, to) {
+  const actor = auth_(token);
+  const me = mustPerson_(getPeople_(), actor);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new Error('日期區間不正確');
+  const mgr = me.role === '主管';
+  const hit = x => x.from <= to && x.to >= from;
+  return {
+    from: from, to: to,
+    events: readEvents_().filter(e => hit(e) && (mgr || eventFor_(e, actor))),
+    leaves: readLeaves_().filter(l => hit(l) && (mgr || l.name === actor)).map(l => ({ id: l.id, name: l.name, from: l.from, to: l.to, part: l.part, kind: l.kind }))
   };
 }
 
-function api_plazaMove(token, x, y) {
+/** 新增或修改行程：建立的人或主管可以修改 */
+function api_saveEvent(token, ev) {
   const actor = auth_(token);
-  const nx = Math.max(0, Math.min(1200, Math.round(Number(x) || 0)));
-  const ny = Math.max(0, Math.min(720, Math.round(Number(y) || 0)));
-  PropertiesService.getScriptProperties().setProperty('pos_' + actor, JSON.stringify({ x: nx, y: ny, t: Date.now() }));
+  const people = getPeople_();
+  const me = mustPerson_(people, actor);
+  ev = ev || {};
+  const title = String(ev.title || '').trim().slice(0, 100);
+  if (!title) throw new Error('請輸入行程名稱');
+  const from = String(ev.from || '').trim(), to = String(ev.to || ev.from || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error('請選擇日期');
+  if (from > to) throw new Error('結束日期不能早於開始日期');
+  if (dayDiffStr_(from, to) > 60) throw new Error('一個行程最多 60 天');
+  const tm = v => /^\d{1,2}:\d{2}$/.test(String(v || '').trim()) ? ('0' + String(v).trim()).slice(-5) : '';
+  const start = tm(ev.start), end = tm(ev.end);
+  if (start && end && from === to && end < start) throw new Error('結束時間不能早於開始時間');
+  let who = Array.isArray(ev.who) ? ev.who : supList_(ev.who);
+  who = who.map(x => String(x).trim()).filter((x, i, a) => x && a.indexOf(x) === i);
+  if (who.indexOf('全員') >= 0) who = ['全員'];
+  who.forEach(n => { if (n !== '全員' && !findPerson_(people, n)) throw new Error('找不到人員「' + n + '」'); });
+  if (!who.length) who = [actor];
+  const row = [null, from, to, start, end, title, String(ev.place || '').trim().slice(0, 100), who.join('、'), String(ev.note || '').trim().slice(0, 500)];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = sheet_(SHEET.EVENTS);
+    if (ev.id) {
+      const n = sh.getLastRow() - 1;
+      const ids = n > 0 ? sh.getRange(2, 1, n, 10).getValues() : [];
+      const i = ids.findIndex(r => String(r[0]).trim() === String(ev.id));
+      if (i < 0) throw new Error('找不到這個行程，可能已被刪除');
+      if (me.role !== '主管' && String(ids[i][9]).trim() !== actor) throw new Error('只能修改自己建立的行程');
+      row[0] = ev.id;
+      sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
+    } else {
+      row[0] = 'E' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
+      sh.appendRow(row.concat([actor, new Date()]));
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return { id: row[0] };
+}
+
+function api_deleteEvent(token, id) {
+  const actor = auth_(token);
+  const me = mustPerson_(getPeople_(), actor);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = sheet_(SHEET.EVENTS);
+    const n = sh.getLastRow() - 1;
+    const ids = n > 0 ? sh.getRange(2, 1, n, 10).getValues() : [];
+    const i = ids.findIndex(r => String(r[0]).trim() === String(id));
+    if (i < 0) throw new Error('找不到這個行程');
+    if (me.role !== '主管' && String(ids[i][9]).trim() !== actor) throw new Error('只能刪除自己建立的行程');
+    sh.deleteRow(i + 2);
+  } finally {
+    lock.releaseLock();
+  }
   return true;
 }
 
-/** 自己換造型（1～30）與性別 */
-function api_setAvatar(token, avatar, gender) {
-  const actor = auth_(token);
-  const a = Math.max(1, Math.min(30, parseInt(avatar, 10) || 1));
-  const g = gender === '女' ? '女' : '男';
-  const sh = sheet_(SHEET.PEOPLE);
-  ensurePeopleCols_();
-  const vals = sh.getDataRange().getValues();
-  const head = vals[0].map(String);
-  const cn = head.indexOf('姓名'), ca = head.indexOf('造型'), cg = head.indexOf('性別');
-  for (let i = 1; i < vals.length; i++) {
-    if (String(vals[i][cn]).trim() === actor) {
-      sh.getRange(i + 1, ca + 1).setValue(a);
-      sh.getRange(i + 1, cg + 1).setValue(g);
-      break;
-    }
-  }
-  return api_plaza(token);
+function eventLine_(e) {
+  return (e.start ? e.start + (e.end ? '～' + e.end : '') + ' ' : '') + e.title + (e.place ? '（' + e.place + '）' : '') +
+    (e.from !== e.to ? '［' + e.from.slice(5).replace('-', '/') + '～' + e.to.slice(5).replace('-', '/') + '］' : '');
 }
 
 /* ───────────── 人員管理（主管） ───────────── */
@@ -1174,8 +1519,10 @@ function api_importTasks(token, rows, notify) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) errs.push('需完成日期格式不正確');
     const st = r.status ? normStatus_(r.status) : '未開始';
     if (r.status && !st) errs.push('看不懂狀態「' + r.status + '」');
+    let pj = null;
+    try { pj = checkProject_(r.type, r.project, null); } catch (e) { errs.push(e.message); }
     if (errs.length) { result.errors.push('第 ' + rowNo + ' 列：' + errs.join('、')); return; }
-    valid.push({ r: r, content: content, assignee: assignee, due: due, status: st === '待確認' ? '進行中' : st });
+    valid.push({ r: r, pj: pj, content: content, assignee: assignee, due: due, status: st === '待確認' ? '進行中' : st });
   });
   if (!valid.length) { result.data = bootstrap_(actor); return result; }
 
@@ -1194,8 +1541,8 @@ function api_importTasks(token, rows, notify) {
       const prog = isNum_(v.r.progress) ? Math.max(0, Math.min(100, Math.round(Number(v.r.progress)))) : '';
       const started = v.status !== '未開始';
       const t = {
-        id: id, type: /臨時/.test(String(v.r.type || '')) ? '臨時代辦' : '專案執行', source: '主管交辦',
-        project: String(v.r.project || '').trim(), content: v.content, owner: actor, assignee: v.assignee,
+        id: id, type: v.pj.type, source: '主管交辦',
+        project: v.pj.project, content: v.content, owner: actor, assignee: v.assignee,
         due: parseDate_(v.due), assignedAt: now, startedAt: started ? now : '',
         submittedAt: v.status === '完成' ? now : '', doneAt: v.status === '完成' ? now : '',
         status: v.status, progress: v.status === '完成' && prog !== '' ? 100 : prog,
@@ -1420,6 +1767,7 @@ function dailyDigestNow() { dailyDigest_(true); }
 function dailyDigest() { dailyDigest_(false); }
 
 function dailyDigest_(force) {
+  try { runRecurring_(fmt_(new Date(), 'yyyy-MM-dd')); } catch (e) { console.error('週期工作', e); }
   const cfg = getConfig_();
   const now = new Date();
   const dow = Number(fmt_(now, 'u'));
@@ -1435,6 +1783,7 @@ function dailyDigest_(force) {
 
   const leaves = readLeaves_();
   const lvToday = leaveMap_(leaves, today);
+  const evToday = readEvents_().filter(e => e.from <= today && e.to >= today).sort((a, b) => (a.start || '99') < (b.start || '99') ? -1 : 1);
   // 員工：自己的清單（今天全天請假就不寄）
   people.forEach(p => {
     if (!p.email || lvToday[p.name] === '全天') return;
@@ -1448,6 +1797,8 @@ function dailyDigest_(force) {
       else if (t.status !== '待確認' && (due === tomorrow || due === today)) alerts.push('⏰ ' + (due === today ? '今天' : '明天') + '到期：' + lineCore_(t));
     });
     const ordered = orderTasks_(mine);
+    const myEv = evToday.filter(e => eventFor_(e, p.name));
+    if (myEv.length) alerts.unshift('📅 今日行程：' + myEv.map(eventLine_).join('；'));
     const plain = (alerts.length ? alerts.join('\n') + '\n\n' : '') + text + '\n\n' +
       ordered.map(t => '#' + t.id + ' ' + lineCore_(t)).join('\n') + '\n\n' + SYSTEM_HINT + '\n\n' + multiGuidePlain_(ordered);
     const html = mailShell_(cfg, md + ' 今日預計作業事項',
@@ -1869,4 +2220,137 @@ function guideHtml_(lines) {
 }
 function preHtml_(text) {
   return '<pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:14.5px;line-height:1.8">' + esc_(text) + '</pre>';
+}
+
+
+/* ───────────── 週期工作（定期重複的作業） ───────────── */
+/* 頻率：每天＝週一到週五；每週＝指定星期（可多選，1＝週一…7＝週日）；每月＝指定日期（大於當月天數就在月底）
+   每次建立的工作，期限＝建立當天＋期限天數。由 recurringRun 每天早上建立，也會在任何人登入時補做當天的。 */
+const RECUR_FREQ = { daily: '每天', weekly: '每週', monthly: '每月' };
+function ensureRecurSheet_() {
+  const ss = ss_();
+  if (!ss.getSheetByName(SHEET.RECUR)) ensureSheet_(ss, SHEET.RECUR, RECUR_COLS).getRange('A:R').setNumberFormat('@');
+  return ss.getSheetByName(SHEET.RECUR);
+}
+function readRecur_() {
+  const sh = ss_().getSheetByName(SHEET.RECUR);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const freqKey = v => { v = String(v); return Object.keys(RECUR_FREQ).filter(k => k === v || RECUR_FREQ[k] === v)[0] || 'weekly'; };
+  return sh.getRange(2, 1, sh.getLastRow() - 1, RECUR_COLS.length).getValues().map((r, i) => ({
+    row: i + 2, id: String(r[0]).trim(), freq: freqKey(r[1]),
+    days: String(r[2]).split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= 7),
+    mday: Math.min(31, Math.max(1, parseInt(r[3], 10) || 1)), dueDays: Math.max(0, parseInt(r[4], 10) || 0),
+    start: dateStr_(r[5]), end: dateStr_(r[6]), assignees: supList_(r[7]),
+    type: String(r[8] || '專案執行'), project: String(r[9] || ''), content: String(r[10] || ''), link: String(r[11] || ''),
+    notify: String(r[12]) !== '否', notifyDone: String(r[13]) === '是', by: String(r[14] || ''),
+    active: String(r[15]) !== '暫停', last: dateStr_(r[16]), createdAt: fmt_(r[17], 'yyyy-MM-dd HH:mm')
+  })).filter(x => x.id);
+}
+function recurClient_(r) {
+  return { id: r.id, freq: r.freq, days: r.days, mday: r.mday, dueDays: r.dueDays, start: r.start, end: r.end, assignees: r.assignees,
+    type: r.type, project: r.project, content: r.content, link: r.link, notify: r.notify, notifyDone: r.notifyDone, by: r.by, active: r.active, last: r.last };
+}
+function recurOccurs_(r, day) {
+  const d = parseDate_(day), dow = Number(fmt_(d, 'u')), dom = Number(fmt_(d, 'd'));
+  if (r.freq === 'daily') return dow <= 5;
+  if (r.freq === 'weekly') return r.days.indexOf(dow) >= 0;
+  const ym = fmt_(d, 'yyyy-MM'), last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+  return dom === r.mday || (r.mday > last && dom === last);
+}
+function addDaysStr_(day, n) { return fmt_(new Date(parseDate_(day).getTime() + n * 864e5 + 3600e3), 'yyyy-MM-dd'); }
+/** 建立 day 當天該建立的週期工作；回傳 { 規則編號: 件數 } */
+function runRecurring_(day, onlyId) {
+  const rules = readRecur_().filter(r => r.active && (!onlyId || r.id === onlyId) && (!r.start || r.start <= day) && (!r.end || day <= r.end) && (!r.last || r.last < day) && recurOccurs_(r, day));
+  const made = {};
+  if (!rules.length) return made;
+  const people = getPeople_();
+  const mail = {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const fresh = readRecur_();
+    const sh = ss_().getSheetByName(SHEET.RECUR);
+    const tasks = readTasks_();
+    rules.forEach(r0 => {
+      const r = fresh.filter(x => x.id === r0.id)[0];
+      if (!r || (r.last && r.last >= day)) return;
+      const now = new Date();
+      r.assignees.filter(n => findPerson_(people, n)).forEach(n => {
+        const t = {
+          id: nextId_(tasks), type: r.project ? '專案執行' : '臨時代辦', source: '主管交辦', project: r.project, content: r.content,
+          owner: r.by, assignee: n, due: parseDate_(addDaysStr_(day, r.dueDays)),
+          assignedAt: now, startedAt: '', submittedAt: '', doneAt: '', status: '未開始', progress: '', latest: '', waitingFor: '',
+          link: r.link, updatedAt: now, notifyDone: r.notifyDone ? '是' : ''
+        };
+        writeTask_(t); tasks.push(t);
+        log_(t.id, r.by || '系統', '未開始', '', '週期工作 ' + r.id + ' 自動建立，指派給 ' + n, '系統');
+        made[r.id] = (made[r.id] || 0) + 1;
+        if (r.notify) (mail[n] = mail[n] || { by: r.by, list: [] }).list.push(t);
+      });
+      sh.getRange(r.row, 17).setValue(day);
+    });
+  } finally { lock.releaseLock(); }
+  Object.keys(mail).forEach(n => { try { sendBatchAssignMail_(n, mail[n].list, people, mail[n].by || '系統'); } catch (e) { console.error(e); } });
+  return made;
+}
+function recurringRun() { runRecurring_(fmt_(new Date(), 'yyyy-MM-dd')); }
+/** 排程沒跑到時，第一個登入的人會補建當天的週期工作 */
+function recurCatchUp_() {
+  try {
+    const today = fmt_(new Date(), 'yyyy-MM-dd'), props = PropertiesService.getScriptProperties();
+    if (props.getProperty('recur_day') === today) return;
+    props.setProperty('recur_day', today);
+    runRecurring_(today);
+  } catch (e) { console.error('週期工作補建', e); }
+}
+function api_saveRecur(token, v) {
+  const actor = mustManager_(token);
+  const people = getPeople_();
+  if (!v || !String(v.content || '').trim()) throw new Error('請填寫工作內容');
+  const freq = RECUR_FREQ[v.freq] ? v.freq : '';
+  if (!freq) throw new Error('請選擇重複方式');
+  const days = (v.days || []).map(Number).filter(n => n >= 1 && n <= 7).sort();
+  if (freq === 'weekly' && !days.length) throw new Error('每週重複請至少選一天');
+  const assignees = (v.assignees || []).map(x => String(x).trim()).filter((x, i, a) => x && a.indexOf(x) === i);
+  if (!assignees.length) throw new Error('請選擇承辦人');
+  assignees.forEach(n => { if (!findPerson_(people, n)) throw new Error('人員表找不到承辦人：' + n); });
+  const old = v.id ? readRecur_().filter(r => r.id === v.id)[0] : null;
+  if (v.id && !old) throw new Error('找不到這個週期工作，可能已被刪除');
+  const pj = checkProject_(v.type, v.project, old ? old.project : null);
+  const today = fmt_(new Date(), 'yyyy-MM-dd');
+  const start = v.start ? String(v.start).slice(0, 10) : today;
+  const end = v.end ? String(v.end).slice(0, 10) : '';
+  if (end && end < start) throw new Error('結束日期不能早於開始日期');
+  const sh = ensureRecurSheet_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let id;
+  try {
+    id = old ? old.id : 'R' + ('00' + (readRecur_().reduce((m, r) => Math.max(m, parseInt(r.id.replace(/\D/g, ''), 10) || 0), 0) + 1)).slice(-3);
+    const row = [id, RECUR_FREQ[freq], days.join(','), String(Math.min(31, Math.max(1, parseInt(v.mday, 10) || 1))), String(Math.max(0, parseInt(v.dueDays, 10) || 0)),
+      start, end, assignees.join('、'), pj.type, pj.project, String(v.content).trim(), String(v.link || '').trim(),
+      v.notify === false ? '否' : '是', v.notifyDone ? '是' : '', old ? old.by : actor, old && !old.active ? '暫停' : '啟用',
+      old ? old.last : '', old ? old.createdAt : fmt_(new Date(), 'yyyy-MM-dd HH:mm')];
+    if (old) sh.getRange(old.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  } finally { lock.releaseLock(); }
+  const made = runRecurring_(today, id);
+  const res = bootstrap_(actor);
+  res.recurMade = made[id] || 0;
+  return res;
+}
+function api_recurStatus(token, id, active) {
+  const actor = mustManager_(token);
+  const r = readRecur_().filter(x => x.id === id)[0];
+  if (!r) throw new Error('找不到這個週期工作');
+  ss_().getSheetByName(SHEET.RECUR).getRange(r.row, 16).setValue(active ? '啟用' : '暫停');
+  let made = 0;
+  if (active) made = runRecurring_(fmt_(new Date(), 'yyyy-MM-dd'), id)[id] || 0;
+  const res = bootstrap_(actor); res.recurMade = made; return res;
+}
+function api_deleteRecur(token, id) {
+  const actor = mustManager_(token);
+  const r = readRecur_().filter(x => x.id === id)[0];
+  if (!r) throw new Error('找不到這個週期工作');
+  ss_().getSheetByName(SHEET.RECUR).deleteRow(r.row);
+  return bootstrap_(actor);
 }
