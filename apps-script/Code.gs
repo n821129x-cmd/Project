@@ -337,6 +337,7 @@ function bootstrap_(actor) {
     leaveToday: leaveMap_(readLeaves_(), fmt_(new Date(), 'yyyy-MM-dd')),
     recurring: me && me.role === '主管' ? readRecur_().map(recurClient_) : [],
     config: { salutation: reportHeader_(cfg), title: String(cfg['系統名稱'] || '每日工作追蹤') },
+    settings: me && me.super ? settingsView_(cfg) : null,
     today: fmt_(new Date(), 'yyyy-MM-dd')
   };
 }
@@ -699,8 +700,8 @@ function mustSuper_(token) {
   return actor;
 }
 
-function settingsView_() {
-  const cfg = getConfig_();
+function settingsView_(cfg) {
+  cfg = cfg || getConfig_();
   const key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '';
   return {
     hasKey: !!key,
