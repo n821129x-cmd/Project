@@ -934,6 +934,47 @@ table.mx th.mx-who .av{margin-right:8px;vertical-align:middle}
 .rc-nx{color:var(--muted);margin-left:auto}
 .rc-acts{display:flex;gap:6px;flex:none}
 @media (max-width:760px){.rc{flex-direction:column;align-items:stretch}.rc-acts{justify-content:flex-end}.rc-nx{margin-left:0;width:100%}}
+
+/* 指派方式：三選一 */
+.am-q{font-weight:700;font-size:15px;margin:6px 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.am-q span{font-weight:400;font-size:13px;color:var(--muted)}
+.am-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.am-opt{position:relative;display:flex;align-items:center;gap:12px;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line-2);background:var(--panel)}
+.am-opt:hover{border-color:var(--blue-2)}
+.am-opt.on{border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 3px var(--blue-soft)}
+.am-i{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--gray-soft);flex:none}
+.am-i svg{width:19px;height:19px}
+.am-opt.on .am-i{background:var(--blue);color:#fff}
+.am-t{min-width:0;flex:1}.am-t b{display:block;font-size:15px}.am-t small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.am-c{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-2);flex:none;display:flex;align-items:center;justify-content:center}
+.am-opt.on .am-c{background:var(--blue);border-color:var(--blue);color:#fff}
+.am-c svg{width:13px;height:13px}
+.am-body{border-top:1px dashed var(--line-2);padding-top:18px}
+.am-card h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px}
+.am-card h3 svg{width:18px;height:18px;flex:none}
+.am-card p{margin:0 0 12px;color:var(--muted);line-height:1.7}
+.am-ex{background:var(--gray-soft);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.7;white-space:pre-wrap;margin:0 0 16px;font-family:inherit}
+.am-steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:14px;line-height:1.7;color:var(--ink)}
+.am-steps>li>div{margin-top:8px}
+.am-steps code{font-size:12.5px}
+@media (max-width:760px){.am-pick{grid-template-columns:1fr;gap:8px}.am-opt{padding:11px 13px}.am-i{width:32px;height:32px}}
+
+/* 儀表板：放大重點按鈕、切換鈕與圖例 */
+.db-acts{gap:12px}
+.db-acts .btn{min-height:48px;padding:12px 24px;font-size:16px;font-weight:700;border-radius:999px}
+.db-acts .btn svg{width:18px;height:18px}
+.cases .dc-h>.seg{padding:5px;border-radius:999px}
+.cases .dc-h>.seg button{font-size:15.5px;padding:10px 22px;border-radius:999px;font-weight:700}
+.cb-legend{gap:8px 10px;font-size:14px;color:var(--ink);margin:4px 0 16px}
+.cb-legend::before{content:'圖例';font-weight:700;font-size:13px;color:var(--muted);margin-right:2px;align-self:center}
+.cb-legend span{gap:7px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600}
+.cb-legend i{width:15px;height:15px;border-width:3.5px}
+.cb-legend i.fr{width:12px;height:12px}
+@media (max-width:760px){
+  .db-acts .btn{min-height:46px;font-size:15px;padding:11px 14px}
+  .cases .dc-h>.seg{width:100%}.cases .dc-h>.seg button{flex:1}
+  .cb-legend{font-size:13px}.cb-legend span{padding:5px 10px}
+}
 /* ═════════ 可切換的外觀主題（預設＝深藍） ═════════ */
 /* 主題：concrete */
 html[data-theme=concrete]{--shell:#2A2B2B;--shell-2:#3A3B3B;--shell-ink:#C6C8C8;--bg:#E2E3E1;--panel:#F6F6F5;--line:#D0D2CF;--line-2:#B9BCB8;--ink:#1D1E1E;--muted:#535654;--faint:#575A58;--gray-soft:#ECEDEB;--track:#D3D5D2;--blue-soft:#ECEFF4}
@@ -1902,9 +1943,18 @@ function cardHtml(t,view){
 
 function assignHtml(){
   const f=S.form;
+  const am=S.am||'one';
+  const opt=(k,icon,t,d)=>`<button class="am-opt ${am===k?'on':''}" data-act="amPick" data-v="${k}" role="tab" aria-selected="${am===k}"><span class="am-i">${icon}</span><span class="am-t"><b>${t}</b><small>${d}</small></span><span class="am-c">${am===k?ic('check'):''}</span></button>`;
   return `<section class="panel">
     <div class="panel-head"><h2>指派工作</h2></div>
-    <div class="form-grid">
+    <div class="am-q">選一種方式指派<span>三種擇一使用即可，結果都一樣會出現在同仁的「我的工作」</span></div>
+    <div class="am-pick" role="tablist">
+      ${opt('one',ICON.plus,'單件填寫','一次指派一件，可複選多人、可設定重複')}
+      ${opt('ai',SPARK,'打字給 AI 整理','貼上 LINE 的工作清單，自動拆成多件')}
+      ${opt('excel',ICON.table,'Excel 匯入','用範本一次匯入大量工作')}
+    </div>
+    <div class="am-body">
+    ${am==='one'?`    <div class="form-grid">
       ${pjHas()?'':`<div class="field full"><label>類型</label><div class="pills">
         ${['專案執行','臨時代辦'].map(v=>`<button class="pill ${f.type===v?'on':''}" data-act="formType" data-v="${v}"><span class="dot" style="background:${v==='臨時代辦'?TEMP_COLOR:'#2457D6'}"></span>${v}</button>`).join('')}</div></div>`}
       <div class="field full"><label>承辦人<span class="opt">可複選，每人各建立一件、各自回報進度</span>
@@ -1926,15 +1976,21 @@ function assignHtml(){
       </div>
       <button class="btn primary" data-act="submitAssign">${f.repFreq&&f.repFreq!=='none'?'建立週期工作':'送出指派'}</button>
     </div>
-    <div class="imp-box">
-      <h3>批次匯入工作</h3>
-      <div class="ai-imp"><div><b>${SPARK} 打字給 AI 整理</b><span>直接打字或貼上 LINE 的工作清單（例如「宇婷預計事項如下：1. …」），AI 自動整理成表格，確認後一鍵匯入。</span></div><button class="btn ai" data-act="openAiText">${SPARK} 打字給 AI 整理</button></div>
-      <p style="margin-top:12px"><b>或用 Excel 匯入</b></p>
-      <p>欄位：<code>類型</code> <code>專案名稱</code> <code>工作內容</code> <code>承辦人</code> <code>需完成日期</code>，選填 <code>連結</code> <code>狀態</code> <code>進度</code> <code>最新回報</code> <code>等待對象</code> <code>完成通知</code>（填「是」＝員工提報完成時寄信通知您）。日期可寫 2026/11/10 或民國 115/11/10。</p>
-      <div class="imp-acts">
-        <button class="btn" data-act="tpl" data-v="tasks">下載範本</button>
-        <button class="btn purple" data-act="pickFile" data-v="tasks">選擇 Excel 檔匯入</button>
-      </div>
+`:am==='ai'?`<div class="am-card">
+      <h3>${SPARK} 打字給 AI 整理</h3>
+      <p>直接打字，或把 LINE 群組裡的工作清單整段貼上，AI 會依人名、案名、期限拆成一件件工作，<b>先讓你預覽、修改</b>，確認後才匯入。</p>
+      <pre class="am-ex">宇婷預計事項如下：
+1. 北市圖資案，福國總結紀錄撰寫（12/15 前）
+2. 桃園服務建議書準備 40%
+宜真作業事項如下：
+1. 桃園平台教育訓練規劃</pre>
+      <button class="btn ai" data-act="openAiText">${SPARK} 開始打字給 AI 整理</button>
+    </div>`:`<div class="am-card">
+      <h3>${ICON.table} Excel 匯入</h3>
+      <ol class="am-steps"><li><b>下載範本</b>，範本第二個分頁有專案列表可以複製。<div><button class="btn" data-act="tpl" data-v="tasks">${ic('download')}下載範本</button></div></li>
+        <li><b>填寫</b>：一列一件工作。欄位：<code>類型</code> <code>專案名稱</code> <code>工作內容</code> <code>承辦人</code> <code>需完成日期</code>，選填 <code>連結</code> <code>狀態</code> <code>進度</code> <code>最新回報</code> <code>等待對象</code> <code>完成通知</code>（填「是」＝員工提報完成時寄信通知您）。日期可寫 2026/11/10 或民國 115/11/10。</li>
+        <li><b>上傳</b>，預覽確認後送出；有問題的列會標出來，其他照常匯入。<div><button class="btn purple" data-act="pickFile" data-v="tasks">${ic('upload')}選擇 Excel 檔匯入</button></div></li></ol>
+    </div>`}
     </div>
   </section>
   ${recurListHtml()}
@@ -2955,6 +3011,7 @@ function renderModal(){
 
 /* ═════════ 動作 ═════════ */
 const A = {
+  amPick(el){ S.am=el.dataset.v; render(); },
   repFreq(el){ const o=el.dataset.s==='m'?S.modal:S.form; o.repFreq=el.dataset.v;
     if(o.repFreq==='weekly'&&!(o.repDays||[]).length){ const d=dParse(S.today).getDay()||7; o.repDays=[d]; }
     if(o.repFreq==='monthly'&&!o.repMday) o.repMday=dParse(S.today).getDate();

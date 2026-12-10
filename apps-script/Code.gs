@@ -208,7 +208,13 @@ function ensureTaskCols_() {
 
 /* ───────────── 網頁 ───────────── */
 
-function doGet() {
+const API_VERSION = '2026-12-10';
+function doGet(e) {
+  /* 用瀏覽器打開 …/exec?ping=1 可以確認目前部署的是不是新版（有 doPost） */
+  if (e && e.parameter && e.parameter.ping) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, version: API_VERSION, doPost: typeof doPost === 'function' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   const cfg = getConfig_();
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(String(cfg['系統名稱'] || '每日工作追蹤'))
