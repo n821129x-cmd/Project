@@ -1649,7 +1649,7 @@ function onErr(err){
   toast(msg,true);
 }
 function logoutLocal(){ S.token=null; S.me=null; S.tasks=[]; S.modal=null; S.tab='mine'; store('dtt.token',null); }
-function applyData(res){ S.isSuper=!!res.isSuper; S.aiEnabled=!!res.aiEnabled; S.reportedToday=!!res.reportedToday; S.myEmail=res.myEmail||''; S.leaveToday=res.leaveToday||{}; S.me=res.me||null; S.people=res.people; S.projects=res.projects||[]; S.projectList=res.projectList||[]; S.recurring=res.recurring||[]; S.tasks=res.tasks; S.config=res.config; S.today=res.today; buildColorMap(); }
+function applyData(res){ if(res&&res.settings) S.setsCache=res.settings; S.isSuper=!!res.isSuper; S.aiEnabled=!!res.aiEnabled; S.reportedToday=!!res.reportedToday; S.myEmail=res.myEmail||''; S.leaveToday=res.leaveToday||{}; S.me=res.me||null; S.people=res.people; S.projects=res.projects||[]; S.projectList=res.projectList||[]; S.recurring=res.recurring||[]; S.tasks=res.tasks; S.config=res.config; S.today=res.today; buildColorMap(); }
 let toastTimer;
 function toast(msg,err){
   const el=$('#toast'); el.innerHTML=`<div class="toast ${err?'err':''}">${esc(msg)}</div>`;
@@ -2435,9 +2435,15 @@ function calHtml(){
 /* ═════════ 系統設定（最高管理者） ═════════ */
 const MODELS=[['gemini-3.5-flash-lite','3.5 Flash-Lite（推薦：快、便宜）'],['gemini-3.8-flash','3.8 Flash（品質較好）'],['gemini-3.6-flash','3.6 Flash'],['gemini-3.1-flash-lite','3.1 Flash-Lite']];
 function settingsPage(){
+  if(!S.sets && S.setsCache) S.sets={...S.setsCache,key:'',test:null};
   if(!S.sets){
-    api('api_getSettings',S.token).then(v=>{ S.sets={...v,key:'',test:null}; render(); }).catch(onErr);
-    return `<section class="panel"><div class="loading">載入設定中…</div></section>`;
+    if(S.setsErr) return `<section class="panel"><div class="loading" style="display:grid;gap:12px;justify-items:center">設定載入失敗：${esc(S.setsErr)}<button class="btn primary" data-act="setsRetry">重新載入</button></div></section>`;
+    if(!S.setsLoading){
+      S.setsLoading=true;
+      api('api_getSettings',S.token).then(v=>{ S.setsLoading=false; S.setsCache=v; if(S.tab==='settings'&&!S.sets){ S.sets={...v,key:'',test:null}; render(); } })
+        .catch(e=>{ S.setsLoading=false; S.setsErr=errMsg(e); if(S.tab==='settings') render(); });
+    }
+    return `<section class="panel"><div class="loading"><span class="spin dark"></span> 載入設定中…</div></section>`;
   }
   const v=S.sets, custom=!MODELS.some(m=>m[0]===v.model);
   return `<section class="panel">
@@ -3108,7 +3114,8 @@ const A = {
   setTheme(el){ store('dtt.theme',el.dataset.v); applyTheme(el.dataset.v); renderModal(); },
   login(){ doLogin(); },
   noop(){},
-  tab(el){ S.tab=el.dataset.v; S.fOpen=false; if(S.tab!=='team') S.f.who='全部'; if(S.tab==='people') S.admin=null; if(S.tab==='settings') S.sets=null; render(); window.scrollTo(0,0); },
+  setsRetry(){ S.setsErr=''; S.sets=null; render(); },
+  tab(el){ S.tab=el.dataset.v; S.fOpen=false; if(S.tab!=='team') S.f.who='全部'; if(S.tab==='people') S.admin=null; if(S.tab==='settings'){ S.sets=null; S.setsErr=''; } render(); window.scrollTo(0,0); },
   f(el){ S.f[el.dataset.k]=el.dataset.v; render(); },
   toggleNotify(el,e){
     const on=el.checked, id=el.dataset.id;
@@ -3429,14 +3436,14 @@ const A = {
   },
   clearKey(){
     document.body.classList.add('busy');
-    api('api_saveSettings',S.token,{clearKey:true}).then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.sets={...res.settings,key:'',test:null}; render(); toast('已移除金鑰'); })
+    api('api_saveSettings',S.token,{clearKey:true}).then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.setsCache=res.settings; S.sets={...res.settings,key:'',test:null}; render(); toast('已移除金鑰'); })
       .catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
   saveSettings(){
     const v=S.sets;
     document.body.classList.add('busy');
     api('api_saveSettings',S.token,{key:v.key,model:v.model,salutation:v.salutation,title:v.title,reportTo:v.reportTo,url:v.url,digestHour:v.digestHour,reminderTime:v.reminderTime})
-      .then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.sets={...res.settings,key:'',test:null}; render(); toast('設定已儲存'); })
+      .then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.setsCache=res.settings; S.sets={...res.settings,key:'',test:null}; render(); toast('設定已儲存'); })
       .catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
   formType(el){ S.form.type=el.dataset.v; render(); },
@@ -3941,7 +3948,7 @@ const Demo=(()=>{
   const lvMap=dd=>{ const m={}; leaves.forEach(l=>{ if(dd<l.from||dd>l.to) return; m[l.name]=!m[l.name]?l.part:(m[l.name]===l.part?l.part:'全天'); }); return m; };
   const lvList=a=>({leaves:leaves.filter(l=>role(a)==='主管'||l.name===a).slice().sort((x,y)=>x.from<y.from?1:-1),kinds:['特休','事假','病假','公假','補休','婚假','喪假','產假','陪產假','其他'],today:fd(now())});
   const demoSet={hasKey:true,keyMasked:'AIza••••••••x9Qk',model:'gemini-3.5-flash-lite',salutation:'今日工作進度報告如下：',title:'每日工作追蹤',reportTo:'',digestHour:'8',reminderTime:'23:30',url:''};
-  const boot=actor=>({myEmail:(ppl.find(p=>p.name===actor)||{}).email||'',me:role(actor)?actor:'',isSuper:!!(ppl.find(p=>p.name===actor)||{}).super,aiEnabled:true,reportedToday:!!reported[actor],people:pub(),projects:[...new Set(tasks.map(t=>t.project).filter(Boolean))],projectList:projectList.map(p=>({...p})),recurring:role(actor)==='主管'?recurring.map(r=>({...r,days:r.days.slice(),assignees:r.assignees.slice()})):[],
+  const boot=actor=>({settings:(ppl.find(p=>p.name===actor)||{}).super?{...demoSet}:undefined,myEmail:(ppl.find(p=>p.name===actor)||{}).email||'',me:role(actor)?actor:'',isSuper:!!(ppl.find(p=>p.name===actor)||{}).super,aiEnabled:true,reportedToday:!!reported[actor],people:pub(),projects:[...new Set(tasks.map(t=>t.project).filter(Boolean))],projectList:projectList.map(p=>({...p})),recurring:role(actor)==='主管'?recurring.map(r=>({...r,days:r.days.slice(),assignees:r.assignees.slice()})):[],
     tasks:!role(actor)?[]:role(actor)==='主管'?tasks:tasks.filter(t=>t.assignee===actor),
     config:{salutation:'今日工作進度報告如下：',title:'每日工作追蹤'},today:fd(now()),leaveToday:lvMap(fd(now()))});
   const find=id=>{ const t=tasks.find(x=>x.id===id); if(!t) throw new Error('找不到工作 #'+id); return t; };
