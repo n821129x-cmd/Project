@@ -958,6 +958,23 @@ table.mx th.mx-who .av{margin-right:8px;vertical-align:middle}
 .am-steps>li>div{margin-top:8px}
 .am-steps code{font-size:12.5px}
 @media (max-width:760px){.am-pick{grid-template-columns:1fr;gap:8px}.am-opt{padding:11px 13px}.am-i{width:32px;height:32px}}
+
+/* 儀表板：放大重點按鈕、切換鈕與圖例 */
+.db-acts{gap:12px}
+.db-acts .btn{min-height:48px;padding:12px 24px;font-size:16px;font-weight:700;border-radius:999px}
+.db-acts .btn svg{width:18px;height:18px}
+.cases .dc-h>.seg{padding:5px;border-radius:999px}
+.cases .dc-h>.seg button{font-size:15.5px;padding:10px 22px;border-radius:999px;font-weight:700}
+.cb-legend{gap:8px 10px;font-size:14px;color:var(--ink);margin:4px 0 16px}
+.cb-legend::before{content:'圖例';font-weight:700;font-size:13px;color:var(--muted);margin-right:2px;align-self:center}
+.cb-legend span{gap:7px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600}
+.cb-legend i{width:15px;height:15px;border-width:3.5px}
+.cb-legend i.fr{width:12px;height:12px}
+@media (max-width:760px){
+  .db-acts .btn{min-height:46px;font-size:15px;padding:11px 14px}
+  .cases .dc-h>.seg{width:100%}.cases .dc-h>.seg button{flex:1}
+  .cb-legend{font-size:13px}.cb-legend span{padding:5px 10px}
+}
 /* ═════════ 可切換的外觀主題（預設＝深藍） ═════════ */
 /* 主題：concrete */
 html[data-theme=concrete]{--shell:#2A2B2B;--shell-2:#3A3B3B;--shell-ink:#C6C8C8;--bg:#E2E3E1;--panel:#F6F6F5;--line:#D0D2CF;--line-2:#B9BCB8;--ink:#1D1E1E;--muted:#535654;--faint:#575A58;--gray-soft:#ECEDEB;--track:#D3D5D2;--blue-soft:#ECEFF4}
