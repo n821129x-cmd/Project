@@ -2479,7 +2479,7 @@ function settingsPage(){
       <h3>系統</h3>
       <div class="form-grid" style="margin-top:0">
         <div class="field"><label>系統名稱</label><input class="inp" data-bind="st.title" value="${esc(v.title)}"></div>
-        <div class="field"><label>系統網址<span class="opt">信件裡「開啟系統」按鈕用</span></label><input class="inp" data-bind="st.url" value="${esc(v.url)}" placeholder="部署後的 …/exec 網址"></div>
+        <div class="field"><label>系統網址<span class="opt">信件裡「開啟系統」按鈕用；留空＝用 GitHub 網址</span></label><input class="inp" data-bind="st.url" value="${esc(v.url)}" placeholder="https:\/\/n821129x-cmd.github.io/Project/"></div>
       </div>
     </div>
     <div class="form-foot"><span></span><button class="btn primary" data-act="saveSettings">儲存設定</button></div>
