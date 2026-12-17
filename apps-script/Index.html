@@ -1493,6 +1493,32 @@ html[data-theme=pale]{--cal-tile:rgba(255,255,255,.5);--cal-tile-h:rgba(255,255,
   .dt{width:7px;height:7px}
   .cal-day,html[data-theme] .cal-day{padding:14px 12px 6px;border-radius:18px;margin-top:4px}
 }
+
+/* ═════════ 導覽簡化：分區小分頁、指派按鈕 ═════════ */
+.tab-cta,html[data-theme] .tab.tab-cta,html[data-theme] .tab.tab-cta.on{margin-left:auto;background:var(--blue)!important;color:#fff!important;border-color:transparent!important;border-radius:999px!important;align-self:center;padding:10px 20px!important;margin-bottom:8px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.tab-cta svg{width:18px;height:18px}
+.tab-cta.on{outline:3px solid var(--blue-soft)}
+html[data-theme=pale] .tab-cta,html[data-theme=pale] .tab-cta.on{color:#fff!important}
+.subnav{max-width:1320px;margin:0 auto;padding:22px 28px 0}
+.subnav-in{display:inline-flex;gap:4px;padding:5px;border-radius:999px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.05);-webkit-backdrop-filter:blur(var(--glass-blur,0px));backdrop-filter:blur(var(--glass-blur,0px));max-width:100%;overflow-x:auto;scrollbar-width:none}
+.sn{border:0;background:transparent;color:var(--muted);font:inherit;font-size:15.5px;font-weight:700;padding:9px 20px;border-radius:999px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.sn:hover{color:var(--ink);background:var(--blue-soft)}
+.sn.on{background:var(--blue);color:#fff}
+.sn .nb{font-style:normal}
+.subnav+.wrap{padding-top:18px}
+.am-alt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:2px 0 18px;font-size:14px;color:var(--muted)}
+.am-alt>span{font-weight:600}
+.am-alt .pill{font-size:14px}
+.am-alt .pill svg{width:16px;height:16px;flex:none}
+@media (max-width:760px){
+  .subnav{padding:12px 12px 0}
+  .subnav-in{display:flex;width:100%}
+  .sn{flex:1;justify-content:center;font-size:14.5px;padding:9px 10px}
+  .subnav+.wrap{padding-top:12px}
+  .bn-cta b{display:grid;place-items:center;width:44px;height:44px;margin-top:-20px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22);border:3px solid var(--bg)}
+  .bn-cta b svg{width:22px;height:22px}
+  .bn-cta.on{background:none}
+}
 </style>
 </head>
 <body>
@@ -1649,7 +1675,7 @@ function onErr(err){
   toast(msg,true);
 }
 function logoutLocal(){ S.token=null; S.me=null; S.tasks=[]; S.modal=null; S.tab='mine'; store('dtt.token',null); }
-function applyData(res){ S.isSuper=!!res.isSuper; S.aiEnabled=!!res.aiEnabled; S.reportedToday=!!res.reportedToday; S.myEmail=res.myEmail||''; S.leaveToday=res.leaveToday||{}; S.me=res.me||null; S.people=res.people; S.projects=res.projects||[]; S.projectList=res.projectList||[]; S.recurring=res.recurring||[]; S.tasks=res.tasks; S.config=res.config; S.today=res.today; buildColorMap(); }
+function applyData(res){ if(res&&res.settings) S.setsCache=res.settings; S.isSuper=!!res.isSuper; S.aiEnabled=!!res.aiEnabled; S.reportedToday=!!res.reportedToday; S.myEmail=res.myEmail||''; S.leaveToday=res.leaveToday||{}; S.me=res.me||null; S.people=res.people; S.projects=res.projects||[]; S.projectList=res.projectList||[]; S.recurring=res.recurring||[]; S.tasks=res.tasks; S.config=res.config; S.today=res.today; buildColorMap(); }
 let toastTimer;
 function toast(msg,err){
   const el=$('#toast'); el.innerHTML=`<div class="toast ${err?'err':''}">${esc(msg)}</div>`;
@@ -1727,6 +1753,7 @@ function render(){
   if(!S.me){ $('#app').innerHTML = loginHtml(); $('#modal').innerHTML=''; const f=$('#lgAcc'); if(f&&!S.login.account) f.focus(); return; }
   const mgr=isMgr(S.me);
   if(!mgr && ['dash','mine','cal','stats'].indexOf(S.tab)<0) S.tab='dash';
+  if(!S.isSuper && (S.tab==='projects'||S.tab==='settings')) S.tab='dash';
   let body;
   const flipOld=S.tab==='dash'?flipSnap($('#dbCases')):null;
   if(S.tab==='dash') body=`<div class="wrap single dash"><main id="main">${dashHtml()}</main></div>`;
@@ -1735,8 +1762,11 @@ function render(){
   else if(S.tab==='cal') body=`<div class="wrap single"><main id="main">${calHtml()}</main></div>`;
   else if(S.tab==='settings') body=`<div class="wrap single"><main id="main">${settingsPage()}</main></div>`;
   else if(S.tab==='people') body=`<div class="wrap single"><main id="main">${peoplePage()}</main></div>`;
+  else if(S.tab==='assigned') body=`<div class="wrap single"><main id="main">${assignedHtml()}</main></div>`;
+  else if(S.tab==='recur') body=`<div class="wrap single"><main id="main">${recurPageHtml()}</main></div>`;
+  else if(S.tab==='projects') body=`<div class="wrap single"><main id="main">${projectsPanel()}</main></div>`;
   else body=`<div class="wrap"><aside class="side">${sideHtml()}</aside><main id="main">${mainHtml()}</main></div>`;
-  $('#app').innerHTML = topHtml(true)+body;
+  $('#app').innerHTML = topHtml(true)+subNavHtml()+body;
   renderModal();
   if(S.tab==='cal') calEnsure();
   if(S.tab==='dash'){ dbCalEnsure(); flipPlay($('#dbCases'),flipOld); dbAutoRefresh(); }
@@ -1777,11 +1807,10 @@ function topHtml(withTabs){
   const p=me(); const mgr=p&&p.role==='主管';
   const tab=(v,ic,cls,label,extra)=>`<button class="tab ${S.tab===v?'on':''}" data-act="tab" data-v="${v}"><span class="ic ${cls}">${ic}</span>${label}${extra||''}</button>`;
   const nRev=mgr?S.tasks.filter(t=>t.status==='待確認').length:0;
+  const cur=secOf(S.tab);
   const tabs = withTabs ? `<nav class="tabs">
-      ${tab('dash',ICON.dash,'','儀表板')}${tab('mine',ICON.grid,'','我的工作')}
-      ${mgr?tab('team',ICON.team,'k','團隊總覽',nRev?` <span class="nb" title="${nRev} 件待確認">${nRev}</span>`:'')+tab('assign',ICON.table,'p','指派工作',' <span class="badge">主管</span>'):''}
-      ${tab('cal',ICON.cal,'t','行事曆')}
-      ${tab('stats',ICON.chart,'t','統計圖表')}${mgr?tab('people',ICON.user,'p','人員管理')+(S.isSuper?tab('settings',ICON.gear,'','系統設定'):''):''}
+      ${navSecs().map(x=>`<button class="tab ${cur&&cur.id===x.id?'on':''}" data-act="sec" data-v="${x.id}"><span class="ic ${x.cls}">${x.ic}</span>${x.label}${x.id==='team'&&nRev?` <span class="nb" title="${nRev} 件待確認">${nRev}</span>`:''}</button>`).join('')}
+      ${mgr?`<button class="tab tab-cta ${S.tab==='assign'?'on':''}" data-act="tab" data-v="assign">${ICON.plus}指派工作</button>`:''}
     </nav>` : '<div style="height:18px"></div>';
   return `${IS_DEMO?'<div class="demo">預覽模式：使用示範資料，重新整理就會還原。<span class="m-hide">部署到 Apps Script 後才會寫入試算表與寄信。</span></div>':''}
   <div class="rainbow"></div>
@@ -1792,17 +1821,36 @@ function topHtml(withTabs){
     </div>${tabs}
   </div></header>${withTabs?bnavHtml():''}`;
 }
+/* ═════════ 導覽：4 個主分區＋分區內小分頁 ═════════ */
+function navSecs(){
+  const mgr=isMgr(S.me), s=[{id:'today',label:'今天',ic:ICON.dash,cls:'',subs:[['dash','總覽'],['mine','我的工作']]}];
+  if(mgr) s.push({id:'team',label:'團隊',ic:ICON.team,cls:'k',subs:[['team','團隊工作'],['assigned','我指派的'],['stats','統計圖表']]});
+  s.push({id:'cal',label:'行事曆',ic:ICON.cal,cls:'t',subs:[['cal','行事曆']]});
+  if(!mgr) s.push({id:'review',label:'回顧',ic:ICON.chart,cls:'t',subs:[['stats','統計與 AI 回顧']]});
+  if(mgr){ const a=[['people','人員'],['recur','週期工作']]; if(S.isSuper) a.push(['projects','專案列表'],['settings','系統設定']); s.push({id:'admin',label:'管理',ic:ICON.gear,cls:'p',subs:a}); }
+  return s;
+}
+function secOf(tab){ return navSecs().find(x=>x.subs.some(y=>y[0]===tab)); }
+function subNavHtml(){
+  const sec=secOf(S.tab); if(!sec||sec.subs.length<2) return '';
+  return `<div class="subnav"><div class="subnav-in" role="tablist">${sec.subs.map(([v,l])=>`<button class="sn ${S.tab===v?'on':''}" data-act="tab" data-v="${v}" role="tab" aria-selected="${S.tab===v}">${l}${v==='team'||v==='assigned'?revBadge(v):''}</button>`).join('')}</div></div>`;
+}
+function revBadge(v){
+  if(!isMgr(S.me)) return '';
+  const n=S.tasks.filter(t=>t.status==='待確認'&&(v!=='assigned'||t.owner===S.me)).length;
+  return n&&v==='team'?` <i class="nb">${n}</i>`:'';
+}
 /* 手機：底部導覽列 */
 function bnavHtml(){
   const p=me(); if(!p) return '';
   const mgr=p.role==='主管';
-  const it=(v,ic,label,extra)=>`<button class="bn ${S.tab===v?'on':''}" data-act="tab" data-v="${v}">${ic}<span>${label}</span>${extra||''}</button>`;
+  const cur=(secOf(S.tab)||{}).id;
+  const it=(id,ic,label,extra)=>`<button class="bn ${cur===id?'on':''}" data-act="sec" data-v="${id}">${ic}<span>${label}</span>${extra||''}</button>`;
   const nRev=mgr?S.tasks.filter(t=>t.status==='待確認').length:0;
-  const moreOn=mgr?['stats','people','settings','cal'].indexOf(S.tab)>=0:S.tab==='stats';
-  return `<nav class="bnav" aria-label="主要功能">${it('dash',ICON.dash,'總覽')}${it('mine',ICON.grid,mgr?'我的':'我的工作')}${mgr
-    ?it('team',ICON.team,'團隊',nRev?`<i class="nb">${nRev}</i>`:'')+it('assign',ICON.table,'指派')
-    :it('cal',ICON.cal,'行事曆')+`<button class="bn" data-act="openLeave">${ICON.leave}<span>請假</span></button>`}
-    <button class="bn ${moreOn?'on':''}" data-act="openMore">${ICON.more}<span>更多</span></button></nav>`;
+  return `<nav class="bnav" aria-label="主要功能">${it('today',ICON.dash,'今天')}${mgr
+    ?it('team',ICON.team,'團隊',nRev?`<i class="nb">${nRev}</i>`:'')+`<button class="bn bn-cta ${S.tab==='assign'?'on':''}" data-act="tab" data-v="assign"><b>${ICON.plus}</b><span>指派</span></button>`+it('cal',ICON.cal,'行事曆')
+    :it('cal',ICON.cal,'行事曆')+it('review',ICON.chart,'回顧')+`<button class="bn" data-act="openLeave">${ICON.leave}<span>請假</span></button>`}
+    <button class="bn ${cur==='admin'?'on':''}" data-act="openMore">${ICON.more}<span>${mgr?'管理':'更多'}</span></button></nav>`;
 }
 
 function baseList(){
@@ -2006,13 +2054,9 @@ function assignHtml(){
   const am=S.am||'one';
   const opt=(k,icon,t,d)=>`<button class="am-opt ${am===k?'on':''}" data-act="amPick" data-v="${k}" role="tab" aria-selected="${am===k}"><span class="am-i">${icon}</span><span class="am-t"><b>${t}</b><small>${d}</small></span><span class="am-c">${am===k?ic('check'):''}</span></button>`;
   return `<section class="panel">
-    <div class="panel-head"><h2>指派工作</h2></div>
-    <div class="am-q">選一種方式指派<span>三種擇一使用即可，結果都一樣會出現在同仁的「我的工作」</span></div>
-    <div class="am-pick" role="tablist">
-      ${opt('one',ICON.plus,'單件填寫','一次指派一件，可複選多人、可設定重複')}
-      ${opt('ai',SPARK,'打字給 AI 整理','貼上 LINE 的工作清單，自動拆成多件')}
-      ${opt('excel',ICON.table,'Excel 匯入','用範本一次匯入大量工作')}
-    </div>
+    <div class="panel-head"><h2>${am==='ai'?'用 AI 指派':am==='excel'?'用 Excel 指派':'指派工作'}</h2><div class="head-acts"><button class="btn" data-act="tab" data-v="assigned">看我指派的工作 →</button></div></div>
+    ${am==='one'?`<div class="am-alt"><span>其他指派方式</span><button class="pill" data-act="amPick" data-v="ai">${SPARK} 貼文字給 AI 拆解</button><button class="pill" data-act="amPick" data-v="excel">${ICON.table} Excel 匯入</button></div>`
+      :`<div class="am-alt"><button class="lnk" data-act="amPick" data-v="one">← 回到單件填寫</button></div>`}
     <div class="am-body">
     ${am==='one'?`    <div class="form-grid">
       ${pjHas()?'':`<div class="field full"><label>類型</label><div class="pills">
@@ -2052,9 +2096,10 @@ function assignHtml(){
         <li><b>上傳</b>，預覽確認後送出；有問題的列會標出來，其他照常匯入。<div><button class="btn purple" data-act="pickFile" data-v="tasks">${ic('upload')}選擇 Excel 檔匯入</button></div></li></ol>
     </div>`}
     </div>
-  </section>
-  ${recurListHtml()}
-  <section class="panel">
+  </section>`;
+}
+function assignedHtml(){
+  return `<section class="panel">
     <div class="panel-head"><h2>我指派的工作</h2></div>
     <div class="list-tools">
       <div class="search">${ICON.search}<input data-bind="aq" value="${esc(S.af.q)}" placeholder="搜尋工作、專案、承辦人或編號"></div>
@@ -2062,6 +2107,12 @@ function assignHtml(){
     </div>
     <div id="assignList">${assignListHtml()}</div>
   </section>`;
+}
+function recurPageHtml(){
+  const L=S.recurring||[];
+  const add=`<button class="btn primary" data-act="recurNew">${ICON.plus}新增週期工作</button>`;
+  if(!L.length) return `<section class="panel"><div class="panel-head"><h2>週期工作</h2><div class="head-acts">${add}</div></div><div class="empty">還沒有週期工作。每週、每月固定要做的事，設定一次就會自動建立。</div></section>`;
+  return recurListHtml().replace('</span></div>\n    <div class="rc-list">','</span><div class="head-acts">'+add+'</div></div>\n    <div class="rc-list">');
 }
 function assignListHtml(){
   const all=S.tasks.filter(t=>t.owner===S.me && t.source==='主管交辦');
@@ -2435,9 +2486,15 @@ function calHtml(){
 /* ═════════ 系統設定（最高管理者） ═════════ */
 const MODELS=[['gemini-3.5-flash-lite','3.5 Flash-Lite（推薦：快、便宜）'],['gemini-3.8-flash','3.8 Flash（品質較好）'],['gemini-3.6-flash','3.6 Flash'],['gemini-3.1-flash-lite','3.1 Flash-Lite']];
 function settingsPage(){
+  if(!S.sets && S.setsCache) S.sets={...S.setsCache,key:'',test:null};
   if(!S.sets){
-    api('api_getSettings',S.token).then(v=>{ S.sets={...v,key:'',test:null}; render(); }).catch(onErr);
-    return `<section class="panel"><div class="loading">載入設定中…</div></section>`;
+    if(S.setsErr) return `<section class="panel"><div class="loading" style="display:grid;gap:12px;justify-items:center">設定載入失敗：${esc(S.setsErr)}<button class="btn primary" data-act="setsRetry">重新載入</button></div></section>`;
+    if(!S.setsLoading){
+      S.setsLoading=true;
+      api('api_getSettings',S.token).then(v=>{ S.setsLoading=false; S.setsCache=v; if(S.tab==='settings'&&!S.sets){ S.sets={...v,key:'',test:null}; render(); } })
+        .catch(e=>{ S.setsLoading=false; S.setsErr=errMsg(e); if(S.tab==='settings') render(); });
+    }
+    return `<section class="panel"><div class="loading"><span class="spin dark"></span> 載入設定中…</div></section>`;
   }
   const v=S.sets, custom=!MODELS.some(m=>m[0]===v.model);
   return `<section class="panel">
@@ -2473,12 +2530,11 @@ function settingsPage(){
       <h3>系統</h3>
       <div class="form-grid" style="margin-top:0">
         <div class="field"><label>系統名稱</label><input class="inp" data-bind="st.title" value="${esc(v.title)}"></div>
-        <div class="field"><label>系統網址<span class="opt">信件裡「開啟系統」按鈕用</span></label><input class="inp" data-bind="st.url" value="${esc(v.url)}" placeholder="部署後的 …/exec 網址"></div>
+        <div class="field"><label>系統網址<span class="opt">信件裡「開啟系統」按鈕用；留空＝用 GitHub 網址</span></label><input class="inp" data-bind="st.url" value="${esc(v.url)}" placeholder="https:\/\/n821129x-cmd.github.io/Project/"></div>
       </div>
     </div>
     <div class="form-foot"><span></span><button class="btn primary" data-act="saveSettings">儲存設定</button></div>
-  </section>
-  ${projectsPanel()}`;
+  </section>`;
 }
 function projectsPanel(){
   const q=pjKey(S.pjq||''), all=S.projectList||[];
@@ -2887,8 +2943,7 @@ function renderModal(){
     const p=me(), mgr=isMgr(S.me);
     const row=(go,ic,label,sub,v,cls)=>`<button class="${cls||''}" data-act="moreGo" data-go="${go}" ${v?`data-v="${v}"`:''}><span class="ic">${ic}</span><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
     html=shell(`<span class="more-h">${avatar(p.name)}${esc(p.name)}<span class="role ${mgr?'mgr':''}">${S.isSuper?'管理者':p.role}</span></span>`,'',`<div class="more-list">
-      ${mgr?row('tab',ICON.cal,'行事曆','行程、請假、工作期限','cal')+row('tab',ICON.chart,'統計圖表','完成度、各專案、各承辦人','stats')+row('tab',ICON.team,'人員管理','新增、編輯同仁資料','people')+(S.isSuper?row('tab',ICON.gear,'系統設定','AI、提醒時間','settings'):'')+row('openLeave',ICON.leave,'請假','登記自己或同仁的請假'):''}
-      ${mgr?'':row('tab',ICON.chart,'統計圖表','我的完成度與 AI 分析','stats')}
+      ${mgr?row('tab',ICON.user,'人員管理','新增、編輯同仁資料','people')+row('tab',ICON.cal,'週期工作','每週、每月固定的工作','recur')+(S.isSuper?row('tab',ICON.clip,'專案列表','案號、案名、結案','projects')+row('tab',ICON.gear,'系統設定','AI、提醒時間','settings'):'')+row('tab',ICON.chart,'統計圖表','完成度、各專案、各承辦人','stats')+row('openLeave',ICON.leave,'請假','登記自己或同仁的請假'):''}
       ${row('openExport',ICON.upload,'匯出 Excel','依日期區間下載工作紀錄')}
       ${row('openBatch',ICON.download,'批次回報','用 Excel 一次更新今日進度')}
       ${row('myProfile',ICON.user,'我的資料','Email、LINE 名稱、密碼')}
@@ -3108,7 +3163,10 @@ const A = {
   setTheme(el){ store('dtt.theme',el.dataset.v); applyTheme(el.dataset.v); renderModal(); },
   login(){ doLogin(); },
   noop(){},
-  tab(el){ S.tab=el.dataset.v; S.fOpen=false; if(S.tab!=='team') S.f.who='全部'; if(S.tab==='people') S.admin=null; if(S.tab==='settings') S.sets=null; render(); window.scrollTo(0,0); },
+  setsRetry(){ S.setsErr=''; S.sets=null; render(); },
+  sec(el){ const x=navSecs().find(y=>y.id===el.dataset.v); if(!x) return; const last=(S.secLast||{})[x.id]; A.tab({dataset:{v:x.subs.some(y=>y[0]===last)?last:x.subs[0][0]}}); },
+  recurNew(){ S.am='one'; if(!S.form.repFreq||S.form.repFreq==='none') S.form.repFreq='weekly'; A.tab({dataset:{v:'assign'}}); },
+  tab(el){ S.tab=el.dataset.v; { const x=secOf(S.tab); if(x){ S.secLast=S.secLast||{}; S.secLast[x.id]=S.tab; } } if(S.tab==='assign'&&el.dataset&&el.dataset.keep!=='1') S.am='one'; S.fOpen=false; if(S.tab!=='team') S.f.who='全部'; if(S.tab==='people') S.admin=null; if(S.tab==='settings'){ S.sets=null; S.setsErr=''; } render(); window.scrollTo(0,0); },
   f(el){ S.f[el.dataset.k]=el.dataset.v; render(); },
   toggleNotify(el,e){
     const on=el.checked, id=el.dataset.id;
@@ -3429,14 +3487,14 @@ const A = {
   },
   clearKey(){
     document.body.classList.add('busy');
-    api('api_saveSettings',S.token,{clearKey:true}).then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.sets={...res.settings,key:'',test:null}; render(); toast('已移除金鑰'); })
+    api('api_saveSettings',S.token,{clearKey:true}).then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.setsCache=res.settings; S.sets={...res.settings,key:'',test:null}; render(); toast('已移除金鑰'); })
       .catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
   saveSettings(){
     const v=S.sets;
     document.body.classList.add('busy');
     api('api_saveSettings',S.token,{key:v.key,model:v.model,salutation:v.salutation,title:v.title,reportTo:v.reportTo,url:v.url,digestHour:v.digestHour,reminderTime:v.reminderTime})
-      .then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.sets={...res.settings,key:'',test:null}; render(); toast('設定已儲存'); })
+      .then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.setsCache=res.settings; S.sets={...res.settings,key:'',test:null}; render(); toast('設定已儲存'); })
       .catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
   formType(el){ S.form.type=el.dataset.v; render(); },
@@ -3451,7 +3509,7 @@ const A = {
     if(f.repFreq&&f.repFreq!=='none'){
       if(f.repFreq==='weekly'&&!(f.repDays||[]).length) return toast('每週重複請至少選一天',true);
       return api('api_saveRecur',S.token,recurPayload(f,{assignees:f.assignees.slice()})).then(res=>{ applyData(res);
-        S.form={type:f.type,project:f.project,content:'',assignees:[],due:'',link:'',notify:f.notify,notifyDone:false,repFreq:'none',repDays:[],repMday:1,repDue:0,repStart:'',repEnd:''}; render(); toast(recurMadeMsg(res,'已建立週期工作')); }).catch(onErr);
+        S.form={type:f.type,project:f.project,content:'',assignees:[],due:'',link:'',notify:f.notify,notifyDone:false,repFreq:'none',repDays:[],repMday:1,repDue:0,repStart:'',repEnd:''}; A.tab({dataset:{v:'recur'}}); toast(recurMadeMsg(res,'已建立週期工作')); }).catch(onErr);
     }
     if(!f.due) return toast('請選擇需完成日期',true);
     const names=f.assignees.slice();
@@ -3474,8 +3532,8 @@ function onBind(e){
   const b=e.target.dataset&&e.target.dataset.bind; if(!b) return;
   const val=e.target.type==='checkbox'?e.target.checked:e.target.value;
   if(b==='q'){ S.f.q=val; $('#main').innerHTML=mainHtml(); return; }
-  if(b==='pjq'){ S.pjq=val; const pos=e.target.selectionStart; $('#main').innerHTML=settingsPage(); const i=document.querySelector('[data-bind=pjq]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } return; }
-  if(b==='pjShowClosed'){ S.pjShowClosed=e.target.checked; $('#main').innerHTML=settingsPage(); return; }
+  if(b==='pjq'){ S.pjq=val; const pos=e.target.selectionStart; $('#main').innerHTML=projectsPanel(); const i=document.querySelector('[data-bind=pjq]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } return; }
+  if(b==='pjShowClosed'){ S.pjShowClosed=e.target.checked; $('#main').innerHTML=projectsPanel(); return; }
   if(b==='dbq'){ DB.q=val; dbCasesRefresh(); return; }
   if(b==='dbDay'){ dbStop(); DB.day=+val; dbCasesRefresh(); return; }
   if(b==='aq'){ S.af.q=val; const el=$('#assignList'); if(el) el.innerHTML=assignListHtml(); return; }
@@ -3941,7 +3999,7 @@ const Demo=(()=>{
   const lvMap=dd=>{ const m={}; leaves.forEach(l=>{ if(dd<l.from||dd>l.to) return; m[l.name]=!m[l.name]?l.part:(m[l.name]===l.part?l.part:'全天'); }); return m; };
   const lvList=a=>({leaves:leaves.filter(l=>role(a)==='主管'||l.name===a).slice().sort((x,y)=>x.from<y.from?1:-1),kinds:['特休','事假','病假','公假','補休','婚假','喪假','產假','陪產假','其他'],today:fd(now())});
   const demoSet={hasKey:true,keyMasked:'AIza••••••••x9Qk',model:'gemini-3.5-flash-lite',salutation:'今日工作進度報告如下：',title:'每日工作追蹤',reportTo:'',digestHour:'8',reminderTime:'23:30',url:''};
-  const boot=actor=>({myEmail:(ppl.find(p=>p.name===actor)||{}).email||'',me:role(actor)?actor:'',isSuper:!!(ppl.find(p=>p.name===actor)||{}).super,aiEnabled:true,reportedToday:!!reported[actor],people:pub(),projects:[...new Set(tasks.map(t=>t.project).filter(Boolean))],projectList:projectList.map(p=>({...p})),recurring:role(actor)==='主管'?recurring.map(r=>({...r,days:r.days.slice(),assignees:r.assignees.slice()})):[],
+  const boot=actor=>({settings:(ppl.find(p=>p.name===actor)||{}).super?{...demoSet}:undefined,myEmail:(ppl.find(p=>p.name===actor)||{}).email||'',me:role(actor)?actor:'',isSuper:!!(ppl.find(p=>p.name===actor)||{}).super,aiEnabled:true,reportedToday:!!reported[actor],people:pub(),projects:[...new Set(tasks.map(t=>t.project).filter(Boolean))],projectList:projectList.map(p=>({...p})),recurring:role(actor)==='主管'?recurring.map(r=>({...r,days:r.days.slice(),assignees:r.assignees.slice()})):[],
     tasks:!role(actor)?[]:role(actor)==='主管'?tasks:tasks.filter(t=>t.assignee===actor),
     config:{salutation:'今日工作進度報告如下：',title:'每日工作追蹤'},today:fd(now()),leaveToday:lvMap(fd(now()))});
   const find=id=>{ const t=tasks.find(x=>x.id===id); if(!t) throw new Error('找不到工作 #'+id); return t; };
