@@ -101,7 +101,7 @@ const CONFIG_DEFAULTS = [
   ['等待外部提醒天數', 7, '等待外部超過幾天沒更新，列入主管摘要提醒'],
   ['Gemini模型', DEFAULT_MODEL, 'AI 彙整使用的模型；API 金鑰請放在 Apps Script「專案設定 → 指令碼屬性」的 GEMINI_API_KEY'],
   ['日報收件人', '', '留空＝寄給該員工的負責主管（或所有主管）；也可填 Email，多個用逗號分隔'],
-  ['日報提醒時間', '23:30', '員工當天沒寄日報時自動寄提醒信的時間（以 15 分鐘為單位，會有前後 15 分鐘誤差）']
+  ['日報提醒時間', '23:30', '員工當天沒更新進度時自動寄提醒信的時間（以 15 分鐘為單位，會有前後 15 分鐘誤差）']
 ];
 
 /* ───────────── 選單與初始化 ───────────── */
@@ -208,7 +208,7 @@ function ensureTaskCols_() {
 
 /* ───────────── 網頁 ───────────── */
 
-const API_VERSION = '2026-12-10';
+const API_VERSION = '2026-12-25';
 function doGet(e) {
   /* 用瀏覽器打開 …/exec?ping=1 可以確認目前部署的是不是新版（有 doPost） */
   if (e && e.parameter && e.parameter.ping) {
@@ -319,6 +319,7 @@ function bootstrap_(actor) {
   const people = all.map(p => ({ name: p.name, role: p.role, hasEmail: !!p.email }));
   const me = findPerson_(all, actor);
   let tasks = [], projects = [];
+  const reps = me ? reportMap_(fmt_(new Date(), 'yyyy-MM-dd')) : {};
   if (me) {
     tasks = readTasks_();
     projects = tasks.map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i);
@@ -332,7 +333,9 @@ function bootstrap_(actor) {
     tasks: tasks.map(toClient_),
     isSuper: !!(me && me.super),
     aiEnabled: !!geminiKey_(),
-    reportedToday: me ? reportedOn_(me.name, fmt_(new Date(), 'yyyy-MM-dd')) : false,
+    reportedToday: !!(me && me.name in reps),
+    reportedAt: me ? reps[me.name] || '' : '',
+    reportsToday: me && me.role === '主管' ? reps : null,
     myEmail: me ? me.email : '',
     leaveToday: leaveMap_(readLeaves_(), fmt_(new Date(), 'yyyy-MM-dd')),
     recurring: me && me.role === '主管' ? readRecur_().map(recurClient_) : [],
@@ -414,7 +417,80 @@ function api_report(token, id, data) {
   const t = mustFindTask_(id);
   checkCanReport_(t, actor, people);
   applyReport_(t, actor, data || {}, '網頁', '', people);
+  if (t.assignee === actor) markReported_(actor);
   return bootstrap_(actor);
+}
+
+/** 記一筆今天的日報（系統內，不寄信）；force＝今天已經有也再記一筆最新的 */
+function markReported_(actor, force) {
+  const now = new Date(), today = fmt_(now, 'yyyy-MM-dd');
+  if (!force && reportedOn_(actor, today)) return;
+  const tasks = orderTasks_(readTasks_().filter(t => t.assignee === actor &&
+    (t.status !== '完成' || (t.doneAt instanceof Date && fmt_(t.doneAt, 'yyyy-MM-dd') === today))));
+  sheet_(SHEET.REPORTS).appendRow([today, actor, now, buildReportText_(tasks, reportHeader_(getConfig_()), today, true), '', tasks.length]);
+}
+
+/** 「今天」頁：一次送出今天的更新，送出就算交日報。rows 只放有變動的工作，全部沒變就是空的 */
+function api_submitDay(token, rows) {
+  const actor = auth_(token);
+  const people = getPeople_();
+  const result = { updated: 0, errors: [], failed: [] };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const map = {}; readTasks_().forEach(t => { map[t.id] = t; });
+    const batch = newBatch_(), seen = {};
+    (rows || []).forEach(r => {
+      const id = String((r && r.id) || '').trim().toUpperCase();
+      if (seen[id]) return;
+      seen[id] = 1;
+      const t = map[id];
+      try {
+        if (!t) throw new Error('這件工作已經不在系統上');
+        if (t.assignee !== actor) throw new Error('這件工作已經轉給 ' + t.assignee);
+        const st = normStatus_(r.status);
+        if (!st) throw new Error('看不懂狀態「' + r.status + '」');
+        applyReport_(t, actor, { status: st, progress: r.progress, content: String(r.content || '').trim(), waitingFor: String(r.waitingFor || '').trim() }, '網頁', '', people, batch);
+        result.updated++;
+      } catch (e) {
+        result.failed.push(id);
+        result.errors.push((t ? t.content : '#' + id) + '：' + e.message);
+      }
+    });
+    flushBatch_(batch);
+    if (result.updated || !result.failed.length) markReported_(actor, true);
+  } finally {
+    lock.releaseLock();
+  }
+  result.data = bootstrap_(actor);
+  return result;
+}
+
+/** 主管：一次改多件工作的期限 */
+function api_batchDue(token, ids, due) {
+  const actor = mustManager_(token);
+  due = String(due || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error('請選擇新的期限');
+  const result = { updated: 0, skipped: 0 };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const map = {}; readTasks_().forEach(t => { map[t.id] = t; });
+    const batch = newBatch_(), now = new Date();
+    (ids || []).map(String).filter((x, i, a) => a.indexOf(x) === i).forEach(id => {
+      const t = map[id], old = t && t.due ? dateStr_(t.due) : '';
+      if (!t || t.status === '完成' || old === due) { result.skipped++; return; }
+      t.due = parseDate_(due);
+      batch.tasks.push(t);
+      batch.logs.push([now, t.id, actor, t.status, t.progress === '' ? '' : t.progress, '修改：期限：' + old + ' → ' + due, '網頁', '']);
+      result.updated++;
+    });
+    flushBatch_(batch);
+  } finally {
+    lock.releaseLock();
+  }
+  result.data = bootstrap_(actor);
+  return result;
 }
 
 /** 主管切換「員工提報完成時寄信通知」 */
@@ -634,6 +710,13 @@ function api_sendDailyReport(token, lineText, aiText) {
   return { sentTo: r.to, ai: r.ai, data: bootstrap_(actor) };
 }
 
+/** 某一天每個人最後一次回報的時間：{ 姓名: 'HH:mm' } */
+function reportMap_(day) {
+  const sh = ss_().getSheetByName(SHEET.REPORTS), m = {};
+  if (!sh || sh.getLastRow() < 2) return m;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(r => { if (dateStr_(r[0]) === day) m[String(r[1]).trim()] = fmt_(r[2], 'HH:mm'); });
+  return m;
+}
 function reportedOn_(name, day) {
   const sh = ss_().getSheetByName(SHEET.REPORTS);
   if (!sh || sh.getLastRow() < 2) return false;
@@ -1008,6 +1091,7 @@ function api_batchReport(token, rows) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    let mine = false;
     const map = {}; readTasks_().forEach(t => { map[t.id] = t; });
     (rows || []).forEach((r, i) => {
       const rowNo = r._row || i + 2;
@@ -1019,11 +1103,13 @@ function api_batchReport(token, rows) {
         const st = r.status ? normStatus_(r.status) : '';
         if (r.status && !st) throw new Error('看不懂狀態「' + r.status + '」');
         applyReport_(t, actor, { status: st, progress: r.progress, content: String(r.content || '').trim(), waitingFor: String(r.waitingFor || '').trim() }, 'Excel', '', people);
+        if (t.assignee === actor) mine = true;
         result.updated++;
       } catch (e) {
         result.errors.push('第 ' + rowNo + ' 列：' + e.message);
       }
     });
+    if (mine) markReported_(actor);
   } finally {
     lock.releaseLock();
   }
@@ -1582,7 +1668,8 @@ function api_importTasks(token, rows, notify) {
 
 /* ───────────── 回報邏輯 ───────────── */
 
-function applyReport_(t, actor, data, source, msgId, people) {
+/** batch 有給時先不寫入試算表，由 flushBatch_ 一次寫完（多件更新時快很多） */
+function applyReport_(t, actor, data, source, msgId, people, batch) {
   const now = new Date();
   const mgr = isManager_(people, actor);
   const prev = t.status;
@@ -1608,12 +1695,35 @@ function applyReport_(t, actor, data, source, msgId, people) {
   t.waitingFor = status === '等待外部' ? String(data.waitingFor || t.waitingFor || '').trim() : '';
   t.status = status;
   t.updatedAt = now;
-  writeTask_(t);
-  log_(t.id, actor, status, t.progress, data.content || '', source, msgId);
+  if (batch) {
+    batch.tasks.push(t);
+    batch.logs.push([now, t.id, actor, status, t.progress === '' ? '' : t.progress, data.content || '', source, msgId || '']);
+  } else {
+    writeTask_(t);
+    log_(t.id, actor, status, t.progress, data.content || '', source, msgId);
+  }
 
   if (status === '待確認' && prev !== '待確認' && t.notifyDone === '是') sendSubmitMail_(t, people);   // 只有主管指定「完成時通知」的工作才寄信
   if (status === '完成' && prev !== '完成' && actor !== t.assignee) sendResultMail_(t, people, true, data.content);
   if (prev === '待確認' && status !== '待確認' && status !== '完成' && mgr) sendResultMail_(t, people, false, data.content);
+}
+
+function newBatch_() { return { tasks: [], logs: [] }; }
+function flushBatch_(b) {
+  if (b.tasks.length) {
+    ensureTaskCols_();
+    const sh = sheet_(SHEET.TASKS);
+    const all = sh.getDataRange().getValues(), head = all[0];
+    const key = {}; TASK_COLS.forEach(x => { key[x[1]] = x[0]; });
+    b.tasks.forEach(t => {
+      const old = all[t._row - 1] || [];
+      sh.getRange(t._row, 1, 1, head.length).setValues([head.map((h, i) => key[h] ? (t[key[h]] == null ? '' : t[key[h]]) : old[i])]);
+    });
+  }
+  if (b.logs.length) {
+    const sh = sheet_(SHEET.LOG);
+    sh.getRange(sh.getLastRow() + 1, 1, b.logs.length, b.logs[0].length).setValues(b.logs);
+  }
 }
 
 function checkCanReport_(t, actor, people) {
@@ -1706,15 +1816,15 @@ function eveningReminder_(force) {
     const mine = orderTasks_(tasks.filter(t => t.assignee === p.name && t.status !== '完成'));
     if (!mine.length) return;
     const url = appUrl_(cfg);
-    const html = mailShell_(cfg, '提醒：今天尚未寄出工作日報',
-      '<p style="margin:0 0 14px">' + esc_(p.name) + ' 您好，系統沒有收到您今天（' + fmt_(now, 'M/d') + '）的工作日報。</p>' +
+    const html = mailShell_(cfg, '提醒：今天還沒更新工作進度',
+      '<p style="margin:0 0 14px">' + esc_(p.name) + ' 您好，系統沒有收到您今天（' + fmt_(now, 'M/d') + '）的進度更新。</p>' +
       '<div style="background:#FFF5D6;border-left:4px solid #C98A00;border-radius:4px;padding:10px 14px;margin:0 0 16px;font-size:14px">' +
-      '請到系統的「我的工作」更新今日進度，再按 <b>「今日回報／寄日報」</b> 寄出。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
+      '打開系統的「今天」頁，有變動的工作點一下，再按 <b>「送出」</b> 就完成了，不用另外寄日報。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
       '<br><span style="color:#6C6B80;font-size:13px">在系統上回報，進度與時間會記錄得最完整正確；也可以直接回覆這封信更新進度。</span></div>' +
       '<div style="font-weight:700;margin:6px 0 8px">您目前的工作（' + mine.length + ' 件）</div>' + taskTableHtml_(mine, today) + multiGuideHtml_(mine));
-    const plain = p.name + ' 您好，系統沒有收到您今天的工作日報。\n請到系統「我的工作」更新進度後，按「今日回報／寄日報」寄出。' +
+    const plain = p.name + ' 您好，系統沒有收到您今天的進度更新。\n打開系統的「今天」頁，有變動的工作點一下，再按「送出」就完成了，不用另外寄日報。' +
       (url ? '\n開啟系統：' + url : '') + '\n\n' + mine.map(t => '#' + t.id + ' ' + lineCore_(t) + '｜' + t.status).join('\n') + '\n\n' + multiGuidePlain_(mine);
-    GmailApp.sendEmail(p.email, '【代辦提醒】' + fmt_(now, 'M/d') + ' 尚未寄出工作日報', plain, { htmlBody: html, name: String(cfg['系統名稱'] || '每日工作追蹤') });
+    GmailApp.sendEmail(p.email, '【代辦提醒】' + fmt_(now, 'M/d') + ' 今天還沒更新工作進度', plain, { htmlBody: html, name: String(cfg['系統名稱'] || '每日工作追蹤') });
   });
 }
 
@@ -1840,7 +1950,7 @@ function dailyDigest_(force) {
   const lastDay = prevWorkday_(now);
   const lvLast = leaveMap_(leaves, lastDay);
   const missing = people.filter(p => p.role !== '主管' && lvLast[p.name] !== '全天' && tasks.some(t => t.assignee === p.name && t.status !== '完成') && !reportedOn_(p.name, lastDay));
-  if (missing.length) alerts.unshift('📭 ' + lastDay.slice(5).replace('-', '/') + ' 未寄日報：' + missing.map(p => p.name).join('、'));
+  if (missing.length) alerts.unshift('📭 ' + lastDay.slice(5).replace('-', '/') + ' 未更新進度：' + missing.map(p => p.name).join('、'));
   const onLeave = Object.keys(lvToday);
   if (onLeave.length) alerts.unshift('🏖 今日請假：' + onLeave.map(n => lvToday[n] === '全天' ? n : n + '（' + lvToday[n] + '）').join('、'));
   const sections = [];
@@ -1852,8 +1962,8 @@ function dailyDigest_(force) {
   managers.forEach(m => {
     const mine = n => { const p = findPerson_(people, n); return m.super || !p || !p.supervisor || supList_(p.supervisor).indexOf(m.name) >= 0 || n === m.name; };
     const al = alerts.filter(a => { const mm = a.match(/｜([^｜]+)｜/); return !mm || mine(mm[1]); })
-      .map(a => /未寄日報|今日請假/.test(a) ? a.replace(/：(.*)$/, (x, list) => { const ns = list.split('、').filter(n => mine(n.replace(/（.*）$/, ''))); return ns.length ? '：' + ns.join('、') : ''; }) : a)
-      .filter(a => !/(未寄日報|今日請假)：?$/.test(a));
+      .map(a => /未更新進度|今日請假/.test(a) ? a.replace(/：(.*)$/, (x, list) => { const ns = list.split('、').filter(n => mine(n.replace(/（.*）$/, ''))); return ns.length ? '：' + ns.join('、') : ''; }) : a)
+      .filter(a => !/(未更新進度|今日請假)：?$/.test(a));
     const sec = sections.filter(s => mine(s.name));
     if (!sec.length && !al.length) return;
     const plain = (al.length ? '【需要注意】\n' + al.join('\n') + '\n\n' : '') + sec.map(s => '■ ' + s.name + '\n' + s.text).join('\n\n') + '\n\n開啟系統：' + appUrl_(cfg);
