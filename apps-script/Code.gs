@@ -1819,10 +1819,10 @@ function eveningReminder_(force) {
     const html = mailShell_(cfg, '提醒：今天還沒更新工作進度',
       '<p style="margin:0 0 14px">' + esc_(p.name) + ' 您好，系統沒有收到您今天（' + fmt_(now, 'M/d') + '）的進度更新。</p>' +
       '<div style="background:#FFF5D6;border-left:4px solid #C98A00;border-radius:4px;padding:10px 14px;margin:0 0 16px;font-size:14px">' +
-      '打開系統的「今天」頁，有變動的工作點一下，再按 <b>「送出」</b> 就完成了，不用另外寄日報。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
+      '打開系統的「工作回報」，有變動的工作點一下，再按 <b>「送出」</b> 就完成了，不用另外寄日報。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
       '<br><span style="color:#6C6B80;font-size:13px">在系統上回報，進度與時間會記錄得最完整正確；也可以直接回覆這封信更新進度。</span></div>' +
       '<div style="font-weight:700;margin:6px 0 8px">您目前的工作（' + mine.length + ' 件）</div>' + taskTableHtml_(mine, today) + multiGuideHtml_(mine));
-    const plain = p.name + ' 您好，系統沒有收到您今天的進度更新。\n打開系統的「今天」頁，有變動的工作點一下，再按「送出」就完成了，不用另外寄日報。' +
+    const plain = p.name + ' 您好，系統沒有收到您今天的進度更新。\n打開系統的「工作回報」，有變動的工作點一下，再按「送出」就完成了，不用另外寄日報。' +
       (url ? '\n開啟系統：' + url : '') + '\n\n' + mine.map(t => '#' + t.id + ' ' + lineCore_(t) + '｜' + t.status).join('\n') + '\n\n' + multiGuidePlain_(mine);
     GmailApp.sendEmail(p.email, '【代辦提醒】' + fmt_(now, 'M/d') + ' 今天還沒更新工作進度', plain, { htmlBody: html, name: String(cfg['系統名稱'] || '每日工作追蹤') });
   });
