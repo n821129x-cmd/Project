@@ -101,7 +101,7 @@ const CONFIG_DEFAULTS = [
   ['等待外部提醒天數', 7, '等待外部超過幾天沒更新，列入主管摘要提醒'],
   ['Gemini模型', DEFAULT_MODEL, 'AI 彙整使用的模型；API 金鑰請放在 Apps Script「專案設定 → 指令碼屬性」的 GEMINI_API_KEY'],
   ['日報收件人', '', '留空＝寄給該員工的負責主管（或所有主管）；也可填 Email，多個用逗號分隔'],
-  ['日報提醒時間', '23:30', '員工當天沒寄日報時自動寄提醒信的時間（以 15 分鐘為單位，會有前後 15 分鐘誤差）']
+  ['日報提醒時間', '23:30', '員工當天沒更新進度時自動寄提醒信的時間（以 15 分鐘為單位，會有前後 15 分鐘誤差）']
 ];
 
 /* ───────────── 選單與初始化 ───────────── */
@@ -208,7 +208,7 @@ function ensureTaskCols_() {
 
 /* ───────────── 網頁 ───────────── */
 
-const API_VERSION = '2026-12-10';
+const API_VERSION = '2026-12-25';
 function doGet(e) {
   /* 用瀏覽器打開 …/exec?ping=1 可以確認目前部署的是不是新版（有 doPost） */
   if (e && e.parameter && e.parameter.ping) {
@@ -319,6 +319,7 @@ function bootstrap_(actor) {
   const people = all.map(p => ({ name: p.name, role: p.role, hasEmail: !!p.email }));
   const me = findPerson_(all, actor);
   let tasks = [], projects = [];
+  const reps = me ? reportMap_(fmt_(new Date(), 'yyyy-MM-dd')) : {};
   if (me) {
     tasks = readTasks_();
     projects = tasks.map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i);
@@ -332,11 +333,14 @@ function bootstrap_(actor) {
     tasks: tasks.map(toClient_),
     isSuper: !!(me && me.super),
     aiEnabled: !!geminiKey_(),
-    reportedToday: me ? reportedOn_(me.name, fmt_(new Date(), 'yyyy-MM-dd')) : false,
+    reportedToday: !!(me && me.name in reps),
+    reportedAt: me ? reps[me.name] || '' : '',
+    reportsToday: me && me.role === '主管' ? reps : null,
     myEmail: me ? me.email : '',
     leaveToday: leaveMap_(readLeaves_(), fmt_(new Date(), 'yyyy-MM-dd')),
     recurring: me && me.role === '主管' ? readRecur_().map(recurClient_) : [],
     config: { salutation: reportHeader_(cfg), title: String(cfg['系統名稱'] || '每日工作追蹤') },
+    settings: me && me.super ? settingsView_(cfg) : null,
     today: fmt_(new Date(), 'yyyy-MM-dd')
   };
 }
@@ -413,7 +417,80 @@ function api_report(token, id, data) {
   const t = mustFindTask_(id);
   checkCanReport_(t, actor, people);
   applyReport_(t, actor, data || {}, '網頁', '', people);
+  if (t.assignee === actor) markReported_(actor);
   return bootstrap_(actor);
+}
+
+/** 記一筆今天的日報（系統內，不寄信）；force＝今天已經有也再記一筆最新的 */
+function markReported_(actor, force) {
+  const now = new Date(), today = fmt_(now, 'yyyy-MM-dd');
+  if (!force && reportedOn_(actor, today)) return;
+  const tasks = orderTasks_(readTasks_().filter(t => t.assignee === actor &&
+    (t.status !== '完成' || (t.doneAt instanceof Date && fmt_(t.doneAt, 'yyyy-MM-dd') === today))));
+  sheet_(SHEET.REPORTS).appendRow([today, actor, now, buildReportText_(tasks, reportHeader_(getConfig_()), today, true), '', tasks.length]);
+}
+
+/** 「今天」頁：一次送出今天的更新，送出就算交日報。rows 只放有變動的工作，全部沒變就是空的 */
+function api_submitDay(token, rows) {
+  const actor = auth_(token);
+  const people = getPeople_();
+  const result = { updated: 0, errors: [], failed: [] };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const map = {}; readTasks_().forEach(t => { map[t.id] = t; });
+    const batch = newBatch_(), seen = {};
+    (rows || []).forEach(r => {
+      const id = String((r && r.id) || '').trim().toUpperCase();
+      if (seen[id]) return;
+      seen[id] = 1;
+      const t = map[id];
+      try {
+        if (!t) throw new Error('這件工作已經不在系統上');
+        if (t.assignee !== actor) throw new Error('這件工作已經轉給 ' + t.assignee);
+        const st = normStatus_(r.status);
+        if (!st) throw new Error('看不懂狀態「' + r.status + '」');
+        applyReport_(t, actor, { status: st, progress: r.progress, content: String(r.content || '').trim(), waitingFor: String(r.waitingFor || '').trim() }, '網頁', '', people, batch);
+        result.updated++;
+      } catch (e) {
+        result.failed.push(id);
+        result.errors.push((t ? t.content : '#' + id) + '：' + e.message);
+      }
+    });
+    flushBatch_(batch);
+    if (result.updated || !result.failed.length) markReported_(actor, true);
+  } finally {
+    lock.releaseLock();
+  }
+  result.data = bootstrap_(actor);
+  return result;
+}
+
+/** 主管：一次改多件工作的期限 */
+function api_batchDue(token, ids, due) {
+  const actor = mustManager_(token);
+  due = String(due || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error('請選擇新的期限');
+  const result = { updated: 0, skipped: 0 };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const map = {}; readTasks_().forEach(t => { map[t.id] = t; });
+    const batch = newBatch_(), now = new Date();
+    (ids || []).map(String).filter((x, i, a) => a.indexOf(x) === i).forEach(id => {
+      const t = map[id], old = t && t.due ? dateStr_(t.due) : '';
+      if (!t || t.status === '完成' || old === due) { result.skipped++; return; }
+      t.due = parseDate_(due);
+      batch.tasks.push(t);
+      batch.logs.push([now, t.id, actor, t.status, t.progress === '' ? '' : t.progress, '修改：期限：' + old + ' → ' + due, '網頁', '']);
+      result.updated++;
+    });
+    flushBatch_(batch);
+  } finally {
+    lock.releaseLock();
+  }
+  result.data = bootstrap_(actor);
+  return result;
 }
 
 /** 主管切換「員工提報完成時寄信通知」 */
@@ -633,6 +710,13 @@ function api_sendDailyReport(token, lineText, aiText) {
   return { sentTo: r.to, ai: r.ai, data: bootstrap_(actor) };
 }
 
+/** 某一天每個人最後一次回報的時間：{ 姓名: 'HH:mm' } */
+function reportMap_(day) {
+  const sh = ss_().getSheetByName(SHEET.REPORTS), m = {};
+  if (!sh || sh.getLastRow() < 2) return m;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(r => { if (dateStr_(r[0]) === day) m[String(r[1]).trim()] = fmt_(r[2], 'HH:mm'); });
+  return m;
+}
 function reportedOn_(name, day) {
   const sh = ss_().getSheetByName(SHEET.REPORTS);
   if (!sh || sh.getLastRow() < 2) return false;
@@ -650,25 +734,28 @@ function sectionTitle_(n, t) {
     '<span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#2D5BE3;color:#fff;font-size:12.5px">' + n + '</span>' + esc_(t) + '</div>';
 }
 
+/** 工作清單：一件一張卡片（手機直式也好讀，電腦上一樣整齊） */
 function taskTableHtml_(tasks, today) {
   const color = { '未開始': ['#F2F2F5', '#6C6B80'], '進行中': ['#ECF1FE', '#2D5BE3'], '等待外部': ['#F6EFFD', '#8A55D6'],
     '暫停': ['#FDF1E5', '#B85E10'], '待確認': ['#FFF5D6', '#8A5E00'], '完成': ['#E3F5F1', '#0E7466'] };
-  const th = 'padding:8px 10px;background:#ECF1FE;color:#2D5BE3;font-weight:600;text-align:left;font-size:13px;white-space:nowrap';
-  const td = 'padding:8px 10px;border-bottom:1px solid #EEE;font-size:13.5px;vertical-align:top';
+  const pill = (bg, fg, txt) => '<span style="display:inline-block;background:' + bg + ';color:' + fg + ';border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin:0 4px 4px 0;white-space:nowrap">' + txt + '</span>';
   if (!tasks.length) return '<p style="color:#6C6B80">目前沒有工作</p>';
-  return '<table style="border-collapse:collapse;width:100%">' +
-    '<tr><th style="' + th + '">編號</th><th style="' + th + '">專案</th><th style="' + th + '">工作內容</th><th style="' + th + '">狀態</th><th style="' + th + '">進度</th><th style="' + th + '">最新回報</th><th style="' + th + '">期限</th></tr>' +
-    tasks.map(t => {
-      const c = color[t.status] || color['未開始'];
-      const od = isOverdue_(t, today);
-      return '<tr><td style="' + td + ';color:#9A99AB">#' + t.id + '</td><td style="' + td + '">' + esc_(t.project || '臨時代辦') + '</td>' +
-        '<td style="' + td + ';font-weight:600">' + esc_(t.content) + '</td>' +
-        '<td style="' + td + '"><span style="background:' + c[0] + ';color:' + c[1] + ';border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:600;white-space:nowrap">' + t.status + '</span>' +
-        (od ? ' <span style="background:#FDEDF4;color:#C23A72;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:600">逾期</span>' : '') + '</td>' +
-        '<td style="' + td + '">' + (isNum_(t.progress) ? t.progress + '%' : '—') + '</td>' +
-        '<td style="' + td + ';color:#4A4960">' + esc_(t.latest || '') + (t.status === '等待外部' && t.waitingFor ? '（等待：' + esc_(t.waitingFor) + '）' : '') + '</td>' +
-        '<td style="' + td + ';white-space:nowrap' + (od ? ';color:#C23A72;font-weight:600' : '') + '">' + dateStr_(t.due).slice(5).replace('-', '/') + '</td></tr>';
-    }).join('') + '</table>';
+  return tasks.map(t => {
+    const c = color[t.status] || color['未開始'];
+    const od = isOverdue_(t, today);
+    const due = dateStr_(t.due).slice(5).replace('-', '/');
+    const prog = isNum_(t.progress) ? Number(t.progress) : null;
+    return '<div style="border:1px solid ' + (od ? '#F4C6D8' : '#E6E9F4') + ';border-left:4px solid ' + (od ? '#C23A72' : c[1]) + ';border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff">' +
+      '<div style="font-size:13px;color:#9A99AB;margin-bottom:2px">#' + t.id + '　' + esc_(t.project || '臨時代辦') + '</div>' +
+      '<div style="font-size:16px;font-weight:700;color:#1C1B2E;line-height:1.5;margin-bottom:6px;word-break:break-word">' + esc_(t.content) + '</div>' +
+      '<div>' + pill(c[0], c[1], esc_(t.status)) + (od ? pill('#FDEDF4', '#C23A72', '逾期') : '') +
+        pill(od ? '#FDEDF4' : '#F2F2F5', od ? '#C23A72' : '#4A4960', '期限 ' + due) +
+        (prog != null ? pill('#ECF1FE', '#2D5BE3', '進度 ' + prog + '%') : '') + '</div>' +
+      (prog != null ? '<div style="height:6px;background:#EEF0F6;border-radius:999px;overflow:hidden;margin:2px 0 4px"><div style="height:6px;width:' + Math.max(0, Math.min(100, prog)) + '%;background:#2D5BE3;border-radius:999px"></div></div>' : '') +
+      (t.latest || (t.status === '等待外部' && t.waitingFor) ? '<div style="font-size:14px;color:#4A4960;margin-top:4px;word-break:break-word">💬 ' + esc_(t.latest || '') + (t.status === '等待外部' && t.waitingFor ? '（等待：' + esc_(t.waitingFor) + '）' : '') + '</div>' : '') +
+      (t.link ? '<div style="font-size:13.5px;margin-top:4px">🔗 ' + linkify_(t.link) + '</div>' : '') +
+    '</div>';
+  }).join('');
 }
 
 /** 簡易 Markdown → HTML（標題、條列、粗體） */
@@ -699,8 +786,8 @@ function mustSuper_(token) {
   return actor;
 }
 
-function settingsView_() {
-  const cfg = getConfig_();
+function settingsView_(cfg) {
+  cfg = cfg || getConfig_();
   const key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '';
   return {
     hasKey: !!key,
@@ -1004,6 +1091,7 @@ function api_batchReport(token, rows) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    let mine = false;
     const map = {}; readTasks_().forEach(t => { map[t.id] = t; });
     (rows || []).forEach((r, i) => {
       const rowNo = r._row || i + 2;
@@ -1015,11 +1103,13 @@ function api_batchReport(token, rows) {
         const st = r.status ? normStatus_(r.status) : '';
         if (r.status && !st) throw new Error('看不懂狀態「' + r.status + '」');
         applyReport_(t, actor, { status: st, progress: r.progress, content: String(r.content || '').trim(), waitingFor: String(r.waitingFor || '').trim() }, 'Excel', '', people);
+        if (t.assignee === actor) mine = true;
         result.updated++;
       } catch (e) {
         result.errors.push('第 ' + rowNo + ' 列：' + e.message);
       }
     });
+    if (mine) markReported_(actor);
   } finally {
     lock.releaseLock();
   }
@@ -1578,7 +1668,8 @@ function api_importTasks(token, rows, notify) {
 
 /* ───────────── 回報邏輯 ───────────── */
 
-function applyReport_(t, actor, data, source, msgId, people) {
+/** batch 有給時先不寫入試算表，由 flushBatch_ 一次寫完（多件更新時快很多） */
+function applyReport_(t, actor, data, source, msgId, people, batch) {
   const now = new Date();
   const mgr = isManager_(people, actor);
   const prev = t.status;
@@ -1604,12 +1695,35 @@ function applyReport_(t, actor, data, source, msgId, people) {
   t.waitingFor = status === '等待外部' ? String(data.waitingFor || t.waitingFor || '').trim() : '';
   t.status = status;
   t.updatedAt = now;
-  writeTask_(t);
-  log_(t.id, actor, status, t.progress, data.content || '', source, msgId);
+  if (batch) {
+    batch.tasks.push(t);
+    batch.logs.push([now, t.id, actor, status, t.progress === '' ? '' : t.progress, data.content || '', source, msgId || '']);
+  } else {
+    writeTask_(t);
+    log_(t.id, actor, status, t.progress, data.content || '', source, msgId);
+  }
 
   if (status === '待確認' && prev !== '待確認' && t.notifyDone === '是') sendSubmitMail_(t, people);   // 只有主管指定「完成時通知」的工作才寄信
   if (status === '完成' && prev !== '完成' && actor !== t.assignee) sendResultMail_(t, people, true, data.content);
   if (prev === '待確認' && status !== '待確認' && status !== '完成' && mgr) sendResultMail_(t, people, false, data.content);
+}
+
+function newBatch_() { return { tasks: [], logs: [] }; }
+function flushBatch_(b) {
+  if (b.tasks.length) {
+    ensureTaskCols_();
+    const sh = sheet_(SHEET.TASKS);
+    const all = sh.getDataRange().getValues(), head = all[0];
+    const key = {}; TASK_COLS.forEach(x => { key[x[1]] = x[0]; });
+    b.tasks.forEach(t => {
+      const old = all[t._row - 1] || [];
+      sh.getRange(t._row, 1, 1, head.length).setValues([head.map((h, i) => key[h] ? (t[key[h]] == null ? '' : t[key[h]]) : old[i])]);
+    });
+  }
+  if (b.logs.length) {
+    const sh = sheet_(SHEET.LOG);
+    sh.getRange(sh.getLastRow() + 1, 1, b.logs.length, b.logs[0].length).setValues(b.logs);
+  }
 }
 
 function checkCanReport_(t, actor, people) {
@@ -1641,10 +1755,14 @@ function managersFor_(t, people) {
   return people.filter(p => p.role === '主管' && p.email);
 }
 
+/** 信件裡的系統連結：系統設定有填就用填的，沒填就用 GitHub 網址（手機 Chrome 也能開） */
+const DEFAULT_APP_URL = 'https://n821129x-cmd.github.io/Project/';
+function appUrl_(cfg) { return String((cfg && cfg['系統網址']) || '').trim() || DEFAULT_APP_URL; }
+
 const SYSTEM_HINT = '建議到系統上回報，進度、時間與歷程會記錄得最完整正確；不方便開系統時，也可以直接回覆這封信。';
 
 function hintHtml_(cfg) {
-  const url = String(cfg['系統網址'] || '');
+  const url = appUrl_(cfg);
   return '<div style="background:#ECF1FE;border-left:4px solid #2D5BE3;border-radius:4px;padding:10px 14px;margin:0 0 16px;font-size:14px;color:#1C1B2E">' +
     '📌 <b>建議到系統上回報</b>：進度、時間與歷程會記錄得最完整正確' +
     (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
@@ -1657,7 +1775,7 @@ function multiGuideHtml_(tasks) {
   return '<div style="margin-top:18px;background:#F6EFFD;border:1px solid #E6D2F8;border-radius:6px;padding:14px 16px">' +
     '<div style="font-weight:700;color:#3B1E63;margin-bottom:6px">也可以直接回覆這封信</div>' +
     '<div style="font-size:13.5px;color:#6C6B80;margin-bottom:8px">在回信最上面，一件工作寫一行，開頭是工作編號，只寫有變動的工作：</div>' +
-    '<pre style="margin:0;font-family:inherit;background:#fff;border-radius:4px;padding:10px 12px;font-size:14px;white-space:pre-wrap">' + ex.map(esc_).join('\n') + '</pre>' +
+    '<pre style="margin:0;font-family:inherit;background:#fff;border-radius:4px;padding:10px 12px;font-size:15px;white-space:pre-wrap;word-break:break-word">' + ex.map(esc_).join('\n') + '</pre>' +
     '<div style="font-size:13px;color:#6C6B80;margin-top:8px">狀態可填：進行中、等待外部、暫停、完成（完成會送主管確認）；可加「等待：對象」</div></div>';
 }
 function multiGuidePlain_(tasks) {
@@ -1678,7 +1796,7 @@ function sendBatchAssignMail_(name, tasks, people, actor) {
     hintHtml_(cfg) + taskTableHtml_(list, today) + multiGuideHtml_(list));
   const plain = name + ' 您好，' + actor + ' 指派了 ' + list.length + ' 件工作給您：\n\n' +
     list.map(t => '#' + t.id + ' ' + lineCore_(t) + '｜期限 ' + dateStr_(t.due)).join('\n') + '\n\n' + SYSTEM_HINT +
-    (cfg['系統網址'] ? '\n開啟系統：' + cfg['系統網址'] : '') + '\n\n' + multiGuidePlain_(list);
+    '\n開啟系統：' + appUrl_(cfg) + '\n\n' + multiGuidePlain_(list);
   GmailApp.sendEmail(p.email, '【代辦通知】' + fmt_(new Date(), 'M/d') + ' 新指派 ' + list.length + ' 件工作', plain,
     { htmlBody: html, name: String(cfg['系統名稱'] || '每日工作追蹤') });
 }
@@ -1697,16 +1815,16 @@ function eveningReminder_(force) {
     if (p.role === '主管' || !p.email || reportedOn_(p.name, today) || lv[p.name] === '全天') return;
     const mine = orderTasks_(tasks.filter(t => t.assignee === p.name && t.status !== '完成'));
     if (!mine.length) return;
-    const url = String(cfg['系統網址'] || '');
-    const html = mailShell_(cfg, '提醒：今天尚未寄出工作日報',
-      '<p style="margin:0 0 14px">' + esc_(p.name) + ' 您好，系統沒有收到您今天（' + fmt_(now, 'M/d') + '）的工作日報。</p>' +
+    const url = appUrl_(cfg);
+    const html = mailShell_(cfg, '提醒：今天還沒更新工作進度',
+      '<p style="margin:0 0 14px">' + esc_(p.name) + ' 您好，系統沒有收到您今天（' + fmt_(now, 'M/d') + '）的進度更新。</p>' +
       '<div style="background:#FFF5D6;border-left:4px solid #C98A00;border-radius:4px;padding:10px 14px;margin:0 0 16px;font-size:14px">' +
-      '請到系統的「我的工作」更新今日進度，再按 <b>「今日回報／寄日報」</b> 寄出。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
+      '打開系統的「工作回報」，有變動的工作點一下，再按 <b>「送出」</b> 就完成了，不用另外寄日報。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
       '<br><span style="color:#6C6B80;font-size:13px">在系統上回報，進度與時間會記錄得最完整正確；也可以直接回覆這封信更新進度。</span></div>' +
       '<div style="font-weight:700;margin:6px 0 8px">您目前的工作（' + mine.length + ' 件）</div>' + taskTableHtml_(mine, today) + multiGuideHtml_(mine));
-    const plain = p.name + ' 您好，系統沒有收到您今天的工作日報。\n請到系統「我的工作」更新進度後，按「今日回報／寄日報」寄出。' +
+    const plain = p.name + ' 您好，系統沒有收到您今天的進度更新。\n打開系統的「工作回報」，有變動的工作點一下，再按「送出」就完成了，不用另外寄日報。' +
       (url ? '\n開啟系統：' + url : '') + '\n\n' + mine.map(t => '#' + t.id + ' ' + lineCore_(t) + '｜' + t.status).join('\n') + '\n\n' + multiGuidePlain_(mine);
-    GmailApp.sendEmail(p.email, '【代辦提醒】' + fmt_(now, 'M/d') + ' 尚未寄出工作日報', plain, { htmlBody: html, name: String(cfg['系統名稱'] || '每日工作追蹤') });
+    GmailApp.sendEmail(p.email, '【代辦提醒】' + fmt_(now, 'M/d') + ' 今天還沒更新工作進度', plain, { htmlBody: html, name: String(cfg['系統名稱'] || '每日工作追蹤') });
   });
 }
 
@@ -1723,7 +1841,7 @@ function sendAssignMail_(t, people, note) {
     note || (t.owner + ' 指派了一項工作給您：'), '',
     rows.map(r => r[0] + '：' + r[1]).join('\n'), '',
     SYSTEM_HINT,
-    cfg['系統網址'] ? '開啟系統：' + cfg['系統網址'] + '\n' : '',
+    '開啟系統：' + appUrl_(cfg) + '\n',
     '──── 回報方式 ────',
     '直接回覆這封信，在最上面照以下格式填寫（進度可省略）：', '',
     guide.join('\n'), '',
@@ -1746,8 +1864,7 @@ function sendSubmitMail_(t, people) {
     ['反應時間', t.startedAt ? durText_(t.assignedAt, t.startedAt) + '（指派 → 開始）' : '—'],
     ['執行時間', t.startedAt ? durText_(t.startedAt, t.submittedAt) + '（開始 → 提報）' : '—']];
   if (t.latest) rows.push(['完成說明', t.latest]);
-  const plain = rows.map(r => r[0] + '：' + r[1]).join('\n') + '\n\n請到系統按「確認完成」或「退回」。' +
-    (cfg['系統網址'] ? '\n' + cfg['系統網址'] : '');
+  const plain = rows.map(r => r[0] + '：' + r[1]).join('\n') + '\n\n請到系統按「確認完成」或「退回」。\n開啟系統：' + appUrl_(cfg);
   const html = mailShell_(cfg, '待確認完成 #' + t.id, tableHtml_(rows) +
     '<p style="margin:14px 0 0;color:#6C6B80">請到系統按「確認完成」或「退回」。</p>');
   to.forEach(m => GmailApp.sendEmail(m.email, '【待確認 #' + t.id + '】' + t.assignee + '｜' + (t.project ? t.project + '｜' : '') + t.content,
@@ -1762,7 +1879,7 @@ function sendResultMail_(t, people, ok, note) {
   const title = ok ? '工作已確認完成 #' + t.id : '工作退回 #' + t.id;
   const rows = [['專案', t.project || '—'], ['內容', t.content], ['結果', ok ? '已確認完成' : '退回，請繼續處理']];
   if (note) rows.push(['主管說明', note]);
-  const plain = rows.map(r => r[0] + '：' + r[1]).join('\n');
+  const plain = rows.map(r => r[0] + '：' + r[1]).join('\n') + '\n\n開啟系統：' + appUrl_(cfg);
   GmailApp.sendEmail(p.email, (ok ? '【已完成 #' : '【退回 #') + t.id + '】' + (t.project ? t.project + '｜' : '') + t.content,
     plain, { htmlBody: mailShell_(cfg, title, tableHtml_(rows)), name: String(cfg['系統名稱'] || '每日工作追蹤') });
 }
@@ -1806,7 +1923,7 @@ function dailyDigest_(force) {
     const myEv = evToday.filter(e => eventFor_(e, p.name));
     if (myEv.length) alerts.unshift('📅 今日行程：' + myEv.map(eventLine_).join('；'));
     const plain = (alerts.length ? alerts.join('\n') + '\n\n' : '') + text + '\n\n' +
-      ordered.map(t => '#' + t.id + ' ' + lineCore_(t)).join('\n') + '\n\n' + SYSTEM_HINT + '\n\n' + multiGuidePlain_(ordered);
+      ordered.map(t => '#' + t.id + ' ' + lineCore_(t)).join('\n') + '\n\n' + SYSTEM_HINT + '\n開啟系統：' + appUrl_(cfg) + '\n\n' + multiGuidePlain_(ordered);
     const html = mailShell_(cfg, md + ' 今日預計作業事項',
       hintHtml_(cfg) +
       (alerts.length ? '<div style="background:#FDEDF4;border-radius:4px;padding:10px 14px;margin-bottom:14px;color:#A2275C">' +
@@ -1833,7 +1950,7 @@ function dailyDigest_(force) {
   const lastDay = prevWorkday_(now);
   const lvLast = leaveMap_(leaves, lastDay);
   const missing = people.filter(p => p.role !== '主管' && lvLast[p.name] !== '全天' && tasks.some(t => t.assignee === p.name && t.status !== '完成') && !reportedOn_(p.name, lastDay));
-  if (missing.length) alerts.unshift('📭 ' + lastDay.slice(5).replace('-', '/') + ' 未寄日報：' + missing.map(p => p.name).join('、'));
+  if (missing.length) alerts.unshift('📭 ' + lastDay.slice(5).replace('-', '/') + ' 未更新進度：' + missing.map(p => p.name).join('、'));
   const onLeave = Object.keys(lvToday);
   if (onLeave.length) alerts.unshift('🏖 今日請假：' + onLeave.map(n => lvToday[n] === '全天' ? n : n + '（' + lvToday[n] + '）').join('、'));
   const sections = [];
@@ -1845,11 +1962,11 @@ function dailyDigest_(force) {
   managers.forEach(m => {
     const mine = n => { const p = findPerson_(people, n); return m.super || !p || !p.supervisor || supList_(p.supervisor).indexOf(m.name) >= 0 || n === m.name; };
     const al = alerts.filter(a => { const mm = a.match(/｜([^｜]+)｜/); return !mm || mine(mm[1]); })
-      .map(a => /未寄日報|今日請假/.test(a) ? a.replace(/：(.*)$/, (x, list) => { const ns = list.split('、').filter(n => mine(n.replace(/（.*）$/, ''))); return ns.length ? '：' + ns.join('、') : ''; }) : a)
-      .filter(a => !/(未寄日報|今日請假)：?$/.test(a));
+      .map(a => /未更新進度|今日請假/.test(a) ? a.replace(/：(.*)$/, (x, list) => { const ns = list.split('、').filter(n => mine(n.replace(/（.*）$/, ''))); return ns.length ? '：' + ns.join('、') : ''; }) : a)
+      .filter(a => !/(未更新進度|今日請假)：?$/.test(a));
     const sec = sections.filter(s => mine(s.name));
     if (!sec.length && !al.length) return;
-    const plain = (al.length ? '【需要注意】\n' + al.join('\n') + '\n\n' : '') + sec.map(s => '■ ' + s.name + '\n' + s.text).join('\n\n');
+    const plain = (al.length ? '【需要注意】\n' + al.join('\n') + '\n\n' : '') + sec.map(s => '■ ' + s.name + '\n' + s.text).join('\n\n') + '\n\n開啟系統：' + appUrl_(cfg);
     const html = mailShell_(cfg, md + ' 團隊作業摘要',
       (al.length ? '<div style="background:#FDEDF4;border-radius:4px;padding:10px 14px;margin-bottom:16px;color:#A2275C"><b>需要注意</b><br>' +
         al.map(esc_).join('<br>') + '</div>' : '') +
@@ -2203,29 +2320,44 @@ function esc_(s) {
 }
 
 function mailShell_(cfg, title, inner) {
-  const url = String(cfg['系統網址'] || '');
-  return '<div style="font-family:\'Noto Sans TC\',\'Microsoft JhengHei\',Arial,sans-serif;background:#F1F1F3;padding:24px">' +
-    '<div style="max-width:660px;margin:0 auto;background:#fff;border:1px solid #E1E1E8;border-radius:6px;overflow:hidden">' +
+  const url = appUrl_(cfg);
+  const sys = String(cfg['系統名稱'] || '每日工作追蹤');
+  return '<div style="font-family:\'Noto Sans TC\',\'PingFang TC\',\'Microsoft JhengHei\',Arial,sans-serif;background:#F1F1F3;padding:10px 4px;-webkit-text-size-adjust:100%">' +
+    '<div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #E1E1E8;border-radius:12px;overflow:hidden">' +
     '<div style="height:5px;background:linear-gradient(90deg,#2D5BE3,#8A55D6,#E0508A,#E0791F)"></div>' +
-    '<div style="background:#2D5BE3;color:#fff;padding:16px 24px;font-size:17px;font-weight:700">' + esc_(title) + '</div>' +
-    '<div style="padding:20px 24px;color:#1C1B2E;font-size:15px;line-height:1.75">' + inner + '</div>' +
-    (url ? '<div style="padding:0 24px 22px"><a href="' + esc_(url) + '" style="display:inline-block;background:#2D5BE3;color:#fff;text-decoration:none;padding:9px 18px;border-radius:4px;font-weight:600">開啟系統</a></div>' : '') +
+    '<div style="background:#2D5BE3;color:#fff;padding:14px 16px">' +
+      '<div style="font-size:12.5px;opacity:.85;margin-bottom:2px">' + esc_(sys) + '</div>' +
+      '<div style="font-size:18px;font-weight:700;line-height:1.45">' + esc_(title) + '</div>' +
+      '<a href="' + esc_(url) + '" style="display:inline-block;margin-top:10px;background:#fff;color:#2D5BE3;text-decoration:none;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:700">開啟系統 →</a>' +
+    '</div>' +
+    '<div style="padding:16px 14px 6px;color:#1C1B2E;font-size:15.5px;line-height:1.75;word-break:break-word;overflow-wrap:anywhere">' + inner + '</div>' +
+    '<div style="padding:10px 14px 18px">' +
+      '<a href="' + esc_(url) + '" style="display:block;text-align:center;background:#2D5BE3;color:#fff;text-decoration:none;padding:13px 16px;border-radius:10px;font-size:16px;font-weight:700">開啟每日工作追蹤系統</a>' +
+      '<div style="margin-top:8px;font-size:12.5px;color:#9A99AB;text-align:center;word-break:break-all">' + esc_(url) + '</div>' +
+    '</div>' +
     '</div></div>';
 }
+/** 兩欄資料：手機也不會擠（標題在上、內容在下） */
 function tableHtml_(rows) {
-  return '<table style="border-collapse:collapse;width:100%;font-size:14.5px">' + rows.map(r =>
-    '<tr><td style="padding:7px 10px;background:#ECF1FE;color:#2D5BE3;font-weight:600;width:110px;border-bottom:1px solid #fff;vertical-align:top">' + esc_(r[0]) +
-    '</td><td style="padding:7px 12px;border-bottom:1px solid #EEE">' + esc_(r[1]) + '</td></tr>').join('') + '</table>';
+  return '<div style="border:1px solid #E6E9F4;border-radius:10px;overflow:hidden">' + rows.map((r, i) =>
+    '<div style="padding:9px 12px;' + (i ? 'border-top:1px solid #EEF0F6;' : '') + '">' +
+      '<div style="font-size:12.5px;color:#2D5BE3;font-weight:700;margin-bottom:1px">' + esc_(r[0]) + '</div>' +
+      '<div style="font-size:15.5px;color:#1C1B2E;word-break:break-word;overflow-wrap:anywhere">' + linkify_(r[1]) + '</div>' +
+    '</div>').join('') + '</div>';
+}
+function linkify_(s) {
+  const t = String(s == null ? '' : s);
+  return /^https?:\/\/\S+$/.test(t.trim()) ? '<a href="' + esc_(t.trim()) + '" style="color:#2D5BE3;word-break:break-all">' + esc_(t.trim()) + '</a>' : esc_(t);
 }
 function guideHtml_(lines) {
-  return '<div style="margin-top:18px;background:#F6EFFD;border:1px solid #E6D2F8;border-radius:6px;padding:14px 16px">' +
+  return '<div style="margin-top:18px;background:#F6EFFD;border:1px solid #E6D2F8;border-radius:10px;padding:12px 14px">' +
     '<div style="font-weight:700;color:#3B1E63;margin-bottom:6px">也可以直接回覆這封信</div>' +
-    '<div style="font-size:13.5px;color:#6C6B80;margin-bottom:8px">在回信最上面照以下格式填寫，進度可省略：</div>' +
-    '<pre style="margin:0;font-family:inherit;background:#fff;border-radius:4px;padding:10px 12px;font-size:14px">' + lines.map(esc_).join('\n') + '</pre>' +
-    '<div style="font-size:13px;color:#6C6B80;margin-top:8px">狀態可填：進行中、等待外部、暫停、完成（完成會送主管確認）；等待外部時可加一行「等待：對象」</div></div>';
+    '<div style="font-size:14px;color:#6C6B80;margin-bottom:8px">在回信最上面照以下格式填寫，進度可省略：</div>' +
+    '<pre style="margin:0;font-family:inherit;background:#fff;border-radius:6px;padding:10px 12px;font-size:15px;white-space:pre-wrap;word-break:break-word">' + lines.map(esc_).join('\n') + '</pre>' +
+    '<div style="font-size:13.5px;color:#6C6B80;margin-top:8px">狀態可填：進行中、等待外部、暫停、完成（完成會送主管確認）；等待外部時可加一行「等待：對象」</div></div>';
 }
 function preHtml_(text) {
-  return '<pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:14.5px;line-height:1.8">' + esc_(text) + '</pre>';
+  return '<pre style="white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;margin:0;font-family:inherit;font-size:15px;line-height:1.8">' + esc_(text) + '</pre>';
 }
 
 
