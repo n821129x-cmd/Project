@@ -1770,6 +1770,22 @@ html .dy-g.od .dy-list{border:1.5px solid var(--pink)!important}
   .dy-c .dy-tabs{margin-right:-16px;padding-right:16px}
   .hm-opts{grid-template-columns:1fr 1fr}.themes{grid-template-columns:1fr 1fr}
 }
+
+/* ═════════ 工作列：分頁在左、操作在右 ═════════ */
+.subnav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px}
+.wtools{display:flex;flex-wrap:wrap;gap:8px}
+.wt{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 15px;border-radius:999px;border:1px solid var(--line-2);background:var(--s2,rgba(255,255,255,.6));color:var(--ink);font:inherit;font-size:16.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wt svg{width:18px;height:18px;flex:none}
+.wt:hover{background:var(--s3,#fff)}
+.wt.pri{background:var(--blue-fill,var(--blue));border-color:transparent;color:#fff}
+.wt.pri:hover{filter:brightness(1.1)}
+.wt.on{outline:3px solid var(--blue-soft)}
+@media (max-width:760px){
+  .subnav{gap:10px}
+  .subnav-in{overflow-x:auto}.sn{flex:1 0 auto}
+  .wtools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px;max-width:100vw}
+  .wt{flex:none}.wt.m-hide{display:none}
+}
 </style>
 </head>
 <body>
@@ -1879,8 +1895,8 @@ function applyTheme(k){ if(!THEMES.some(t=>t.k===k)) k='glass'; if(k==='navy') d
 applyTheme(load('dtt.theme')||'glass');
 /* 打開系統先看哪一頁（每個帳號、每台裝置各記一次） */
 function homeOpts(){ return isMgr(S.me)
-  ?[['day','待處理','誰沒更新、等我確認、逾期'],['team','團隊工作','每位同仁的工作卡片'],['mine','我的工作','自己手上的工作'],['cal','行事曆','行程、請假、到期日'],['dash','總覽','案件在誰身上、進度圖表'],['stats','統計分析','完成度與 AI 分析']]
-  :[['day','今天回報','一頁更新今天的進度'],['mine','全部工作','自己的工作卡片'],['cal','行事曆','行程、請假、到期日'],['dash','總覽','自己的進度圖表'],['stats','統計分析','完成度與 AI 回顧']]; }
+  ?[['day','待處理','誰沒更新、等我確認、逾期'],['team','團隊工作','每位同仁的工作卡片'],['mine','我的工作','自己手上的工作'],['cal','行事曆','行程、請假、到期日'],['dash','總覽','案件在誰身上、進度圖表'],['stats','圖表與 AI 分析','各案、各人完成度']]
+  :[['day','今天回報','一頁更新今天的進度'],['mine','全部工作','自己的工作卡片'],['cal','行事曆','行程、請假、到期日'],['dash','總覽','自己的進度圖表'],['stats','圖表與 AI 分析','完成度與 AI 回顧']]; }
 function homeTab(){ const v=S.homePick||load('dtt.home.'+S.me); return homeOpts().some(o=>o[0]===v)?v:'day'; }
 function homeName(v){ return (homeOpts().find(o=>o[0]===v)||['','工作回報'])[1]; }
 function homePicker(){ const cur=homeTab(); return `<div class="set-sec" style="margin:0 0 18px"><h3>打開系統先看哪一頁</h3><div class="hm-opts">${homeOpts().map(o=>`<button type="button" class="hm-opt ${cur===o[0]?'on':''}" data-act="setHome" data-v="${o[0]}" aria-pressed="${cur===o[0]}"><b>${o[1]}</b><small>${o[2]}</small></button>`).join('')}</div></div>`; }
@@ -2075,7 +2091,6 @@ function topHtml(withTabs){
   const cur=secOf(S.tab);
   const tabs = withTabs ? `<nav class="tabs">
       ${navSecs().map(x=>`<button class="tab ${cur&&cur.id===x.id?'on':''}" data-act="sec" data-v="${x.id}"><span class="ic ${x.cls}">${x.ic}</span>${x.label}${x.id==='today'&&nRev?` <span class="nb" title="${nRev} 件待確認">${nRev}</span>`:''}</button>`).join('')}
-      ${mgr?`<button class="tab tab-cta ${S.tab==='assign'?'on':''}" data-act="tab" data-v="assign">${ICON.plus}指派工作</button>`:''}
     </nav>` : '<div style="height:18px"></div>';
   return `${IS_DEMO?'<div class="demo">預覽模式：使用示範資料，重新整理就會還原。<span class="m-hide">部署到 Apps Script 後才會寫入試算表與寄信。</span></div>':''}
   <div class="rainbow"></div>
@@ -2152,8 +2167,7 @@ function dayEmpHtml(){
   const F=dayFilters(L), fk=F[S.dayF]&&F[S.dayF].length?S.dayF:'all';
   const now=new Date(S.today+'T00:00');
   return `<div class="dy">
-    <header class="dy-head"><div><h1>${dbGreet()}，${esc(S.me)}</h1><p>${now.getMonth()+1} 月 ${now.getDate()} 日（${WK[now.getDay()]}）・${L.length?`${L.length} 件進行中`:'手上沒有進行中的工作'}</p></div>
-      <button class="btn" data-act="addTask">${ICON.plus}新增工作</button></header>
+    <header class="dy-head"><div><h1>${dbGreet()}，${esc(S.me)}</h1><p>${now.getMonth()+1} 月 ${now.getDate()} 日（${WK[now.getDay()]}）・${L.length?`${L.length} 件進行中`:'手上沒有進行中的工作'}</p></div></header>
     ${S.reportedToday?`<section class="dy-ok"><span>${ic('check')}</span><div><b>今天已送出${S.reportedAt?'（'+esc(S.reportedAt)+'）':''}</b><small>主管已經看得到，不用另外寄日報。之後有變動再更新就好。</small></div><button class="btn" data-act="dayCopy">${ic('clip')}複製文字貼到 LINE</button></section>`:''}
     ${L.length?`${L.length>3?`<div class="dy-tabs dy-fl" role="tablist">${[['all','全部'],['od','逾期'],['soon','3 天內到期'],['stuck','卡住']].filter(o=>o[0]==='all'||F[o[0]].length).map(o=>`<button class="pill ${o[0]===fk?'on':''}" role="tab" aria-selected="${o[0]===fk}" data-act="dayFilter" data-v="${o[0]}">${o[1]} <span class="n">${F[o[0]].length}</span></button>`).join('')}</div>`:''}
     ${dayGroups(F[fk]).map(g=>`<section class="dy-g ${g.k}"><h2><span title="${esc(g.n)}">${esc(g.n)}</span><small>${g.L.length} 件</small></h2><ul class="dy-list">${g.L.map(dayRowHtml).join('')}</ul></section>`).join('')}<div id="dyBar" class="dy-barw">${dayBarHtml()}</div>`:'<section class="dy-c"><div class="empty">目前沒有要更新的工作</div></section>'}
@@ -2208,19 +2222,26 @@ function dayRowRefresh(id){
 }
 
 /* ═════════ 導覽：4 個主分區＋分區內小分頁 ═════════ */
+/* 原則：要回報、指派、處理的都在「工作回報」；統計分析只看不操作 */
 function navSecs(){
-  const mgr=isMgr(S.me), s=[{id:'today',label:'工作回報',ic:ICON.dash,cls:'',subs:mgr?[['day','待處理'],['mine','我的工作'],['dash','總覽']]:[['day','今天回報'],['mine','全部工作']]}];
-  if(mgr) s.push({id:'team',label:'團隊',ic:ICON.team,cls:'k',subs:[['team','團隊工作'],['assigned','我指派的']]});
+  const mgr=isMgr(S.me), s=[{id:'today',label:'工作回報',ic:ICON.dash,cls:'',subs:mgr?[['day','待處理'],['team','團隊工作'],['assigned','我指派的'],['mine','我的工作']]:[['day','今天回報'],['mine','全部工作']]}];
   s.push({id:'cal',label:'行事曆',ic:ICON.cal,cls:'t',subs:[['cal','行事曆']]});
-  if(!mgr) s.push({id:'over',label:'總覽',ic:ICON.grid,cls:'',subs:[['dash','總覽']]});
-  s.push({id:'stats',label:'統計分析',ic:ICON.chart,cls:'t',subs:[['stats','統計分析']]});
+  s.push({id:'stats',label:'統計分析',ic:ICON.chart,cls:'t',subs:[['dash','總覽'],['stats','圖表與 AI 分析']]});
   if(mgr){ const a=[['people','人員'],['recur','週期工作']]; if(S.isSuper) a.push(['projects','專案列表'],['settings','系統設定']); s.push({id:'admin',label:'管理',ic:ICON.gear,cls:'p',subs:a}); }
   return s;
 }
-function secOf(tab){ return navSecs().find(x=>x.subs.some(y=>y[0]===tab)); }
+/* 工作的操作按鈕：只放在這一處 */
+function workTools(){
+  const b=(act,ico,label,cls,v)=>`<button class="wt ${cls||''}" data-act="${act}" ${v?`data-v="${v}"`:''}>${ico}<span>${label}</span></button>`;
+  const own=b('openBatch',ic('download'),'Excel 批次更新')+b('genReport',ic('clip'),'Gmail 寄日報');
+  return `<div class="wtools" role="toolbar" aria-label="工作操作">${isMgr(S.me)
+    ?b('tab',ICON.plus,'指派工作','pri m-hide'+(S.tab==='assign'?' on':''),'assign')+b('openAiText',ic('spark'),'打字給 AI 整理')+b('openTeamText',ic('clip'),'代辦清單')+b('openLeave',ic('leave'),'請假管理')+b('openExport',ic('upload'),'匯出 Excel')+(S.tab==='mine'?b('addTask',ICON.plus,'新增自己的工作')+own:'')
+    :b('addTask',ICON.plus,'新增工作','pri')+b('openLeave',ic('leave'),'請假')+b('openExport',ic('upload'),'匯出 Excel')+own}</div>`;
+}
+function secOf(tab){ if(tab==='assign') return navSecs()[0]; return navSecs().find(x=>x.subs.some(y=>y[0]===tab)); }
 function subNavHtml(){
   const sec=secOf(S.tab); if(!sec||sec.subs.length<2) return '';
-  return `<div class="subnav"><div class="subnav-in" role="tablist">${sec.subs.map(([v,l])=>`<button class="sn ${S.tab===v?'on':''}" data-act="tab" data-v="${v}" role="tab" aria-selected="${S.tab===v}">${l}${v==='day'?revBadge(v):''}</button>`).join('')}</div></div>`;
+  return `<div class="subnav"><div class="subnav-in" role="tablist">${sec.subs.map(([v,l])=>`<button class="sn ${S.tab===v?'on':''}" data-act="tab" data-v="${v}" role="tab" aria-selected="${S.tab===v}">${l}${v==='day'?revBadge(v):''}</button>`).join('')}</div>${sec.id==='today'?workTools():''}</div>`;
 }
 function revBadge(v){
   if(!isMgr(S.me)) return '';
@@ -2231,13 +2252,13 @@ function revBadge(v){
 function bnavHtml(){
   const p=me(); if(!p) return '';
   const mgr=p.role==='主管';
-  const cur=(secOf(S.tab)||{}).id;
+  const cur=S.tab==='assign'?'':(secOf(S.tab)||{}).id;
   const it=(id,ic,label,extra)=>`<button class="bn ${cur===id?'on':''}" data-act="sec" data-v="${id}">${ic}<span>${label}</span>${extra||''}</button>`;
   const nRev=mgr?S.tasks.filter(t=>t.status==='待確認').length:0;
   return `<nav class="bnav" aria-label="主要功能">${it('today',ICON.dash,'工作回報',nRev?`<i class="nb">${nRev}</i>`:'')}${mgr
-    ?it('team',ICON.team,'團隊')+`<button class="bn bn-cta ${S.tab==='assign'?'on':''}" data-act="tab" data-v="assign"><b>${ICON.plus}</b><span>指派</span></button>`+it('cal',ICON.cal,'行事曆')
-    :it('cal',ICON.cal,'行事曆')+it('over',ICON.grid,'總覽')+it('stats',ICON.chart,'統計')}
-    <button class="bn ${cur==='admin'?'on':''}" data-act="openMore">${ICON.more}<span>${mgr?'管理':'更多'}</span></button></nav>`;
+    ?it('cal',ICON.cal,'行事曆')+`<button class="bn bn-cta ${S.tab==='assign'?'on':''}" data-act="tab" data-v="assign"><b>${ICON.plus}</b><span>指派</span></button>`+it('stats',ICON.chart,'統計')
+    :it('cal',ICON.cal,'行事曆')+it('stats',ICON.chart,'統計')+`<button class="bn" data-act="openLeave">${ICON.leave}<span>請假</span></button>`}
+    <button class="bn ${cur==='admin'?'on':''}" data-act="openMore">${mgr?ICON.gear:ICON.user}<span>${mgr?'管理':'我的'}</span></button></nav>`;
 }
 
 function baseList(){
@@ -2325,12 +2346,8 @@ function leaveNote(){
 }
 function mainHtml(){
   const list=visible(); const mine=S.tab==='mine';
-  const head=`<div class="panel-head"><h2>${mine?'我的工作':'團隊總覽'}</h2>
-    <div class="head-acts">${mine?`${S.reportedToday?'<span class="sent-chip">'+ic('check','sm')+' 今天已回報'+(S.reportedAt?' '+S.reportedAt:'')+'</span>':''}${lvChip(S.me,'今天請假')}
-      <button class="btn m-hide" data-act="openLeave">${ic('leave')}請假</button>
-      <details class="dd m-hide"><summary class="btn">更多 ▾</summary><div class="dd-menu"><button data-act="openExport">${ic('upload')} 匯出 Excel</button><button data-act="openBatch">${ic('download')} 用 Excel 批次更新</button><button data-act="genReport">${ic('clip')} 用 Gmail 寄日報</button></div></details>
-      <button class="btn purple hb" data-act="addTask">＋ 新增工作</button><button class="btn primary hb" data-act="tab" data-v="day">${mgrNow()?'今天待處理':'更新今天進度'}</button>`
-      :`<button class="btn primary hb" data-act="openTeamText">${ic('clip')}代辦清單</button><button class="btn hb" data-act="openLeave">${ic('leave')}<span>請假<span class="m-hide">管理</span></span></button><button class="btn hb" data-act="openExport">${ic('upload')}<span>匯出<span class="m-hide"> Excel</span></span></button>`}</div></div>`;
+  const head=`<div class="panel-head"><h2>${mine?(mgrNow()?'我的工作':'全部工作'):'團隊工作'}</h2>
+    <div class="head-acts">${mine?`${S.reportedToday?'<span class="sent-chip">'+ic('check','sm')+' 今天已回報'+(S.reportedAt?' '+S.reportedAt:'')+'</span>':''}${lvChip(S.me,'今天請假')}`:''}</div></div>`;
   const tiles=(mine?'':leaveNote())+tilesHtml(baseList())+filterNote(list.length);
   if(!list.length) return `<section class="panel">${head}${tiles}<div class="empty">沒有符合條件的工作</div></section>`;
   const groups=[];
@@ -2441,8 +2458,8 @@ function assignHtml(){
   const am=S.am||'one';
   const opt=(k,icon,t,d)=>`<button class="am-opt ${am===k?'on':''}" data-act="amPick" data-v="${k}" role="tab" aria-selected="${am===k}"><span class="am-i">${icon}</span><span class="am-t"><b>${t}</b><small>${d}</small></span><span class="am-c">${am===k?ic('check'):''}</span></button>`;
   return `<section class="panel">
-    <div class="panel-head"><h2>${am==='ai'?'用 AI 指派':am==='excel'?'用 Excel 指派':'指派工作'}</h2><div class="head-acts"><button class="btn" data-act="tab" data-v="assigned">看我指派的工作 →</button></div></div>
-    ${am==='one'?`<div class="am-alt"><span>其他指派方式</span><button class="pill" data-act="amPick" data-v="ai">${SPARK} 貼文字給 AI 拆解</button><button class="pill" data-act="amPick" data-v="excel">${ICON.table} Excel 匯入</button></div>`
+    <div class="panel-head"><h2>${am==='ai'?'用 AI 指派':am==='excel'?'用 Excel 指派':'指派工作'}</h2></div>
+    ${am==='one'?`<div class="am-alt"><span>一次很多件？</span><button class="pill" data-act="amPick" data-v="excel">${ICON.table} Excel 匯入</button></div>`
       :`<div class="am-alt"><button class="lnk" data-act="amPick" data-v="one">← 回到單件填寫</button></div>`}
     <div class="am-body">
     ${am==='one'?`    <div class="form-grid">
@@ -3252,7 +3269,7 @@ function renderModal(){
   let html='';
   if(m.kind==='add'){
     const mgrs=managers();
-    html=shell('新增工作','新增給自己，主管會在團隊總覽看到',`<div class="form-grid">
+    html=shell('新增工作','新增給自己，主管會在「團隊工作」看到',`<div class="form-grid">
       ${pjHas()?`<div class="field full"><label>專案<span class="opt">不屬於任何專案就選「${OTHER_PJ}」</span></label>${pjPicker('m',m.type,m.project)}</div>`:''}
       <div class="field full" ${pjHas()?'hidden':''}><label>類型</label><div class="pills">${['專案執行','臨時代辦'].map(v=>`<button class="pill ${m.type===v?'on':''}" data-act="addType" data-v="${v}"><span class="dot" style="background:${v==='臨時代辦'?TEMP_COLOR:'#2457D6'}"></span>${v}</button>`).join('')}</div></div>
       <div class="field full" ${pjHas()?'hidden':''}><label>專案名稱${m.type==='臨時代辦'?'<span class="opt">可留空</span>':''}</label><input class="inp" list="projList" data-bind="m.project" value="${esc(m.project)}" placeholder="例：北市圖資案">${projDatalist()}</div>
@@ -3338,11 +3355,7 @@ function renderModal(){
     const p=me(), mgr=isMgr(S.me);
     const row=(go,ic,label,sub,v,cls)=>`<button class="${cls||''}" data-act="moreGo" data-go="${go}" ${v?`data-v="${v}"`:''}><span class="ic">${ic}</span><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
     html=shell(`<span class="more-h">${avatar(p.name)}${esc(p.name)}<span class="role ${mgr?'mgr':''}">${S.isSuper?'管理者':p.role}</span></span>`,'',`<div class="more-list">
-      ${mgr?row('tab',ICON.user,'人員管理','新增、編輯同仁資料','people')+row('tab',ICON.cal,'週期工作','每週、每月固定的工作','recur')+(S.isSuper?row('tab',ICON.clip,'專案列表','案號、案名、結案','projects')+row('tab',ICON.gear,'系統設定','AI、提醒時間','settings'):'')+row('tab',ICON.chart,'統計圖表','完成度、各專案、各承辦人','stats')+row('openLeave',ICON.leave,'請假','登記自己或同仁的請假'):''}
-      ${mgr?'':row('openLeave',ICON.leave,'請假','登記自己的請假')}
-      ${row('openExport',ICON.upload,'匯出 Excel','依日期區間下載工作紀錄')}
-      ${row('openBatch',ICON.download,'用 Excel 批次更新','一次更新多件工作的進度')}
-      ${row('genReport',ICON.clip||ICON.upload,'用 Gmail 寄日報','需要另外寄信時才用')}
+      ${mgr?row('tab',ICON.user,'人員管理','新增、編輯同仁資料','people')+row('tab',ICON.cal,'週期工作','每週、每月固定的工作','recur')+(S.isSuper?row('tab',ICON.clip,'專案列表','案號、案名、結案','projects')+row('tab',ICON.gear,'系統設定','AI、提醒時間','settings'):''):''}
       ${row('myProfile',ICON.user,'我的資料','配色、預設頁、Email、密碼')}
       ${row('logout',ICON.logout,'登出','','', 'danger')}
     </div>`,'');
@@ -4186,31 +4199,15 @@ function dashHtml(){
   const ring3=(pct,lbl,sub,col)=>`<div class="h3r"><div class="h3r-g">${dRing(pct,86,8,col)}<b>${Math.round(pct*100)}%</b></div><span>${lbl}</span><small>${sub}</small></div>`;
   const dueTxt=t=>{ const d=String(t.due).slice(0,10); return d===S.today?'今天':(d===dAdd(S.today,1)?'明天':d.slice(5).replace('-','/')+'（'+WK[dParse(d).getDay()]+'）'); };
   const heroAv=[...new Set(open.map(t=>t.assignee))].slice(0,6);
-  const qaHtml=mgr?`  <div class="qa">
-    <button class="dc qa-b" data-act="tab" data-v="assign"><span class="qa-i">${ICON.table}</span><span><b>指派工作</b><small>單件或 Excel 匯入</small></span></button>
-    <button class="dc qa-b" data-act="openAiText"><span class="qa-i">${ic('spark')}</span><span><b>打字給 AI 整理</b><small>貼上 LINE 清單</small></span></button>
-    <button class="dc qa-b" data-act="openTeamText"><span class="qa-i">${ic('clip')}</span><span><b>代辦清單</b><small>產生文字貼回 LINE</small></span></button>
-    <button class="dc qa-b" data-act="openLeave"><span class="qa-i">${ICON.leave}</span><span><b>請假管理</b><small>${leaveN?`今天 ${leaveN} 人請假`:'今天沒有人請假'}</small></span></button>
-    <button class="dc qa-b" data-act="openExport"><span class="qa-i">${ic('upload')}</span><span><b>匯出 Excel</b><small>週報、月報</small></span></button>
-    <button class="dc qa-b" data-act="tab" data-v="stats"><span class="qa-i">${ICON.chart}</span><span><b>統計圖表</b><small>各案、各人完成度</small></span></button>
-  </div>`:`  <div class="qa">
-    <button class="dc qa-b" data-act="addTask"><span class="qa-i">${ICON.plus}</span><span><b>新增工作</b><small>自己要做的事</small></span></button>
-    <button class="dc qa-b" data-act="tab" data-v="day"><span class="qa-i">${ic('check')}</span><span><b>更新今天進度</b><small>${S.reportedToday?'今天已經送出':'一頁更新完'}</small></span></button>
-    <button class="dc qa-b" data-act="openLeave"><span class="qa-i">${ICON.leave}</span><span><b>請假</b><small>登記或查看紀錄</small></span></button>
-    <button class="dc qa-b" data-act="openBatch"><span class="qa-i">${ic('download')}</span><span><b>批次回報</b><small>用 Excel 一次更新</small></span></button>
-    <button class="dc qa-b" data-act="openExport"><span class="qa-i">${ic('upload')}</span><span><b>匯出 Excel</b><small>我的工作紀錄</small></span></button>
-    <button class="dc qa-b" data-act="tab" data-v="stats"><span class="qa-i">${ICON.chart}</span><span><b>統計圖表</b><small>我的完成度、AI 回顧</small></span></button>
-  </div>`;
   return `<div class="db">
-  <header class="db-head"><div><h1>${dbGreet()}，${esc(S.me)}</h1><p>${dateTxt}・${attn?`有 <b>${attn}</b> 件事需要注意`:'目前沒有需要特別處理的事'}${leaveN?`・今天 ${leaveN} 人請假`:''}</p></div>
-    <div class="db-acts">${mgr?`<button class="btn" data-act="openTeamText">${ic('clip')}代辦清單</button><button class="btn primary" data-act="tab" data-v="assign">${ICON.plus}指派工作</button>`:`<button class="btn" data-act="addTask">${ICON.plus}新增工作</button><button class="btn primary" data-act="tab" data-v="day">${ic('check')}更新今天進度</button>`}</div></header>
+  <header class="db-head"><div><h1>${mgr?'團隊總覽':'我的總覽'}</h1><p>${dateTxt}・${attn?`有 <b>${attn}</b> 件事需要注意`:'目前沒有需要特別處理的事'}${leaveN?`・今天 ${leaveN} 人請假`:''}</p></div>
+</header>
 
   <section class="dc hero">
     <div class="hero-l"><span class="hero-tag"><i></i>本週 ${ws.slice(5).replace('-','/')}－${we.slice(5).replace('-','/')}・${mgr?withOpen.length+' 人手上有工作':'我的工作'}</span>
       <h2>${mgr?'':'我'}本週到期的工作<br>已完成 <em>${dueWk.length?Math.round(pctWk*100)+'%':'—'}</em></h2>
       <p>${dueWk.length?`${dueWk.length} 件本週到期，${dueWkDone} 件已完成或送確認${od.length?`；另有 ${od.length} 件已經逾期`:''}。`:'本週沒有到期的工作。'}</p>
-      <div class="hero-s"><div><b>${liveProj}</b><small>進行中的案件</small></div><div><b>${dueWk.length-dueWkDone}</b><small>本週還沒完成</small></div><div><b>${d30.length?Math.round(ontime*100)+'%':'—'}</b><small>近 30 天準時率</small></div></div>
-      <div class="hero-b"><button class="btn hero-btn" data-act="dbGo" data-v="逾期">看逾期的工作</button>${mgr?'<button class="btn hero-ghost" data-act="tab" data-v="team">團隊總覽</button>':'<button class="btn hero-ghost" data-act="tab" data-v="mine">我的工作</button>'}</div></div>
+      <div class="hero-s"><div><b>${liveProj}</b><small>進行中的案件</small></div><div><b>${dueWk.length-dueWkDone}</b><small>本週還沒完成</small></div><div><b>${d30.length?Math.round(ontime*100)+'%':'—'}</b><small>近 30 天準時率</small></div></div></div>
     <div class="hero-r"><div class="hero-ring">${dRing(pctWk,190,14,'#fff','rgba(255,255,255,.16)')}<div class="hero-rc"><b>${dueWk.length?Math.round(pctWk*100)+'%':'—'}</b><small>本週到期完成</small></div>
       ${(mgr?heroAv:[]).map((n,i)=>{ const a=(i/heroAv.length)*Math.PI*2-Math.PI/2, x=95+100*Math.cos(a), y=95+100*Math.sin(a); return `<span class="hero-av" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;background:${personColor(n)}" title="${esc(n)}">${esc(n.slice(0,1))}</span>`; }).join('')}</div></div>
   </section>
@@ -4222,8 +4219,6 @@ function dashHtml(){
     ${kpi('待主管確認',rv.length,mgr?'等你確認或退回':'已提報、等主管確認',sSub,'var(--amber)',false,'待確認')}
     ${kpi('近 7 天完成',done7,'每週完成件數',sDone,'var(--teal)',true,'近7天完成')}
   </div>
-
-  ${qaHtml}
 
   <section class="dc cases">
     <div class="dc-h"><div><h3>${mgr?'案件在誰身上':'我手上的案件'}</h3><p>${mgr?'每張卡片是一個案件，頭像是目前手上有這案工作的人；頭像越大件數越多，外圈顏色是最需要注意的狀態。待確認的工作算在主管身上。':'每張卡片是一個你有工作的案件，數字是件數，外圈顏色是最需要注意的狀態；已提報的工作會顯示在確認的主管身上。'}</p></div>
@@ -4250,8 +4245,8 @@ function dashHtml(){
   <section class="dc ${mgr?'span4':'span6'}"><div class="dc-h"><div><h3>${mgr?'團隊健康度':'我的狀況'}</h3><p>準時、回報與逾期</p></div></div>
     <div class="h3">${ring3(ontime,'準時完成','近 30 天','var(--teal)')}${mgr?ring3(updRate,'今日回報','有工作的人','var(--blue)'):ring3(myUpd,'今日已更新','未完成工作中','var(--blue)')}${ring3(odRate,'逾期比例','越低越好',odRate>.15?'var(--pink)':'var(--amber)')}</div></section>
 
-  <section class="dc span6"><div class="dc-h"><div><h3>${mgr?'等你確認':'等主管確認'}</h3><p>${rv.length?`${rv.length} 件已提報完成`:'目前沒有待確認的工作'}</p></div><button class="btn sm" data-act="dbGo" data-v="待確認">全部</button></div>
-    <ul class="lst">${rv.slice(0,5).map(t=>`<li><button class="lst-m" data-act="detail" data-id="${t.id}">${avatar(t.assignee)}<span><b>${esc(t.content)}</b><small>${esc(t.assignee)}・${esc(t.project||OTHER_PJ)}・${relTime(t.submittedAt||t.updatedAt)}</small></span></button>${mgr?`<button class="btn sm teal" data-act="confirm" data-id="${t.id}">${ic('check')}確認</button>`:''}</li>`).join('')||'<li class="muted" style="padding:10px 2px">都處理完了</li>'}</ul></section>
+  <section class="dc span6"><div class="dc-h"><div><h3>${mgr?'等你確認':'等主管確認'}</h3><p>${rv.length?`${rv.length} 件已提報完成`:'目前沒有待確認的工作'}</p></div><button class="btn sm" data-act="${mgr?'tab':'dbGo'}" data-v="${mgr?'day':'待確認'}">${mgr?'去處理':'全部'} →</button></div>
+    <ul class="lst">${rv.slice(0,5).map(t=>`<li><button class="lst-m" data-act="detail" data-id="${t.id}">${avatar(t.assignee)}<span><b>${esc(t.content)}</b><small>${esc(t.assignee)}・${esc(t.project||OTHER_PJ)}・${relTime(t.submittedAt||t.updatedAt)}</small></span></button></li>`).join('')||'<li class="muted" style="padding:10px 2px">都處理完了</li>'}</ul></section>
   <section class="dc span6"><div class="dc-h"><div><h3>${mgr?'最新動態':'我最近的更新'}</h3><p>${mgr?'同仁最近的回報':'依更新時間排列'}</p></div><span class="live"><i></i>即時</span></div>
     <ul class="lst feed">${feed.map(t=>`<li><button class="lst-m" data-act="detail" data-id="${t.id}">${avatar(t.assignee)}<span><b>${esc(t.assignee)}・${esc(t.content)}</b><small>${esc(t.latest||t.status)}</small></span><time>${relTime(t.updatedAt)}</time></button></li>`).join('')}</ul></section>
 
