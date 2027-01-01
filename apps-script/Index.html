@@ -7,13 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="工作追蹤">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#906870">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>每日工作追蹤</title>
+<script data-early>(function(){ var k='',h=new Date().getHours(); try{ k=localStorage.getItem('dtt.theme')||''; }catch(e){} if(!/^(glass|sky|pale|white|dark)$/.test(k)) k=h>=6&&h<18?'white':'dark'; document.documentElement.setAttribute('data-theme',k); })();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{
@@ -1856,6 +1857,19 @@ html button.tile.tile.on .hint2{font-weight:700}
   .fnote .fn-x{margin:0;width:100%;justify-content:center;min-height:50px}
   .mn-acts .btn.mail{width:100%;justify-content:center;min-height:46px}
 }
+
+/* ═════════ 外觀：自動（白天白色、晚上黑色） ═════════ */
+.th-auto{display:flex;align-items:center;gap:16px;width:100%;padding:12px 16px}
+.th-auto .nm{margin:0;font-size:18px;font-weight:700}
+.th-auto .ds{margin-top:2px;font-size:15.5px}
+.th-half{display:flex;flex:none;width:96px;height:52px;border-radius:12px;overflow:hidden;border:1px solid rgba(120,130,150,.45)}
+.th-half i{flex:1;display:grid;place-items:center;font-style:normal;font-size:22px;background:#fff;color:#B87400}
+.th-half i+i{background:#121A28;color:#DCE6FF}
+.th-or{margin:16px 0 10px;font-size:15.5px;color:var(--muted)}
+.th-opt.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+@media (min-width:761px){.themes{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.th-opt .ds{line-height:1.35}
+  .dialog:has(.th-auto) .d-foot{position:sticky;bottom:0;z-index:2;padding:14px 24px 16px;border-top:1px solid var(--line);background:var(--sf);border-radius:0 0 22px 22px}}
+@media (max-width:760px){.th-half{width:76px;height:48px}.th-auto{gap:12px;padding:12px}.th-auto .nm{font-size:17px}}
 </style>
 </head>
 <body>
@@ -1958,14 +1972,25 @@ const managers = () => S.people.filter(p=>p.role==='主管');
 function store(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 const THEMES=[
-  {k:'glass',n:'玫瑰霧玻璃',d:'預設・霧面玻璃',c:['#6E2840','linear-gradient(160deg,#E2CBCB,#B4949A)','#2A1820','rgba(255,247,248,.75)']},
+  {k:'white',n:'白色',d:'白底・乾淨',c:['#FFFFFF','linear-gradient(135deg,#DCE7FB,#F7F5FC 50%,#D9EEF3)','#1F5FD0','rgba(255,255,255,.8)']},
+  {k:'dark',n:'黑色',d:'深底・護眼',c:['#1A2130','linear-gradient(135deg,#1D3A72,#0E131D 50%,#432A66)','#2D63D6','rgba(255,255,255,.18)']},
+  {k:'glass',n:'玫瑰霧玻璃',d:'霧面玻璃',c:['#6E2840','linear-gradient(160deg,#E2CBCB,#B4949A)','#2A1820','rgba(255,247,248,.75)']},
   {k:'sky',n:'晴空漸層',d:'黃・藍・薄荷',c:['#167DA3','linear-gradient(160deg,#FFE28D,#31A7CF 60%,#D4FEFA)','#31A7CF','rgba(255,255,255,.75)']},
-  {k:'pale',n:'漸層淡藍',d:'淺藍・清爽',c:['rgba(255,255,255,.9)','linear-gradient(160deg,#F4F9FF,#C4DDF7 60%,#E3F1FF)','#2A64C0','rgba(255,255,255,.8)']},
-  {k:'white',n:'白色霧玻璃',d:'白底・乾淨',c:['#FFFFFF','linear-gradient(135deg,#DCE7FB,#F7F5FC 50%,#D9EEF3)','#1F5FD0','rgba(255,255,255,.8)']},
-  {k:'dark',n:'暗色霧玻璃',d:'深色底・不刺眼',c:['#1A2130','linear-gradient(135deg,#1D3A72,#0E131D 50%,#432A66)','#2D63D6','rgba(255,255,255,.18)']}];
+  {k:'pale',n:'漸層淡藍',d:'淺藍・清爽',c:['rgba(255,255,255,.9)','linear-gradient(160deg,#F4F9FF,#C4DDF7 60%,#E3F1FF)','#2A64C0','rgba(255,255,255,.8)']}];
 const THEME_BAR={glass:'#906870',sky:'#3A8797',pale:'#F2FAFF',white:'#FFFFFF',dark:'#0F1521'};   /* 手機狀態列的顏色 */
-function applyTheme(k){ if(!THEMES.some(t=>t.k===k)) k='glass'; if(k==='navy') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',k); const tc=document.querySelector('meta[name=theme-color]'); if(tc) tc.content=THEME_BAR[k]||'#906870'; }
-applyTheme(load('dtt.theme')||'glass');
+/* 預設「自動」：早上 6 點到晚上 6 點用白色，其他時間用黑色；選了固定的顏色就不會變 */
+const isDay=()=>{ const h=new Date().getHours(); return h>=6&&h<18; };
+function themePref(){ const k=load('dtt.theme'); return THEMES.some(t=>t.k===k)?k:'auto'; }
+function themeKey(){ const k=themePref(); return k==='auto'?(isDay()?'white':'dark'):k; }
+function applyTheme(){ const k=themeKey(); document.documentElement.setAttribute('data-theme',k); const tc=document.querySelector('meta[name=theme-color]'); if(tc) tc.content=THEME_BAR[k]||'#FFFFFF'; }
+/* 到了換色時間就換；正在打字或開著視窗時只換底色，等忙完再重畫文字顏色 */
+function themeTick(){
+  if(document.hidden) return;
+  if(themeKey()!==document.documentElement.getAttribute('data-theme')){ applyTheme(); S.reink=true; }
+  const a=document.activeElement;
+  if(S.reink&&!S.modal&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ S.reink=false; render(); }
+}
+applyTheme();
 /* 打開系統先看哪一頁（每個帳號、每台裝置各記一次） */
 function homeOpts(){ return isMgr(S.me)
   ?[['day','待處理','誰沒更新、等我確認、逾期'],['team','團隊工作','每位同仁的工作卡片'],['mine','我的工作','自己手上的工作'],['cal','行事曆','行程、請假、到期日'],['dash','總覽','案件在誰身上、進度圖表'],['stats','圖表與 AI 分析','各案、各人完成度']]
@@ -1976,8 +2001,11 @@ function homePicker(){ const cur=homeTab(); return `<div class="set-sec" style="
 function setupDone(){ store('dtt.setup.'+S.me,'1'); S.setupSeen=S.me; }
 function startHome(){ S.homePick=''; S.tab=homeTab(); { let b=''; try{ b=sessionStorage.getItem('dtt.back')||''; sessionStorage.removeItem('dtt.back'); }catch(e){} if(b&&secOf(b)) S.tab=b; } if(S.setupSeen!==S.me&&!load('dtt.setup.'+S.me)) S.modal={kind:'setup',color:'#2457D6'}; render(); }
 function themePicker(){
-  const cur=document.documentElement.getAttribute('data-theme')||'glass';
-  return `<div class="set-sec" style="margin:0 0 18px"><h3>外觀</h3><p class="muted" style="font-size:14.5px;margin:4px 0 10px">只改變這台裝置上的配色，不影響其他人。</p><div class="themes">${THEMES.map(t=>`<button type="button" class="th-opt ${cur===t.k?'on':''}" data-act="setTheme" data-v="${t.k}" aria-pressed="${cur===t.k}"><span class="th-prev" style="background:${t.c[1]}"><i style="background:${t.c[0]};${t.k==='paper'?'border-bottom:2px solid '+t.c[3]:''}${t.k==='plain'?'border-bottom:1px solid #E5E7EB':''}"></i><b><em style="background:${t.c[2]};flex:.6"></em><em style="background:${t.k==='paper'?'#FFFFFF':t.c[3]};border:1px solid rgba(0,0,0,.08)"></em></b></span><span class="nm">${t.n}</span><span class="ds">${t.d}</span></button>`).join('')}</div></div>`;
+  const cur=themePref(), auto=cur==='auto';
+  return `<div class="set-sec" style="margin:0 0 18px"><h3>外觀</h3><p class="muted" style="font-size:15px;margin:4px 0 12px">只改變這台裝置上的顏色，不影響其他人。</p>
+    <button type="button" class="th-opt th-auto ${auto?'on':''}" data-act="setTheme" data-v="auto" aria-pressed="${auto}"><span class="th-half" aria-hidden="true"><i>☀</i><i>☾</i></span><span><span class="nm">自動：白天白色、晚上黑色</span><span class="ds">早上 6 點換白色，晚上 6 點換黑色${auto?`（現在是${isDay()?'白色':'黑色'}）`:''}</span></span></button>
+    <p class="th-or">不想跟著時間變，就固定一種顏色：</p>
+    <div class="themes">${THEMES.map(t=>`<button type="button" class="th-opt ${cur===t.k?'on':''}" data-act="setTheme" data-v="${t.k}" aria-pressed="${cur===t.k}"><span class="th-prev" style="background:${t.c[1]}"><i style="background:${t.c[0]};${t.k==='paper'?'border-bottom:2px solid '+t.c[3]:''}${t.k==='plain'?'border-bottom:1px solid #E5E7EB':''}"></i><b><em style="background:${t.c[2]};flex:.6"></em><em style="background:${t.k==='paper'?'#FFFFFF':t.c[3]};border:1px solid rgba(0,0,0,.08)"></em></b></span><span class="nm">${t.n}</span><span class="ds">${t.d}</span></button>`).join('')}</div></div>`;
 }
 /* 專案色文字：與深墨色混合，在淺色底上維持 4.5:1 */
 function isDark(){ return document.documentElement.getAttribute('data-theme')==='dark'; }
@@ -3626,7 +3654,7 @@ const A = {
   dbGo(el){ S.tab=isMgr(S.me)?'team':'mine'; S.f={...F_DEFAULT,status:el.dataset.v}; S.mineV='all'; render(); window.scrollTo(0,0); },
   dbWho(el){ S.tab='team'; S.f={...F_DEFAULT,who:el.dataset.v}; render(); window.scrollTo(0,0); },
   dbCase(el){ S.modal={kind:'case',name:el.dataset.v,who:el.dataset.who||'',color:'#2457D6'}; renderModal(); },
-  setTheme(el){ store('dtt.theme',el.dataset.v); applyTheme(el.dataset.v); render(); },
+  setTheme(el){ store('dtt.theme',el.dataset.v); applyTheme(); S.reink=false; render(); },
   login(){ doLogin(); },
   noop(){},
   dayPick(el){
@@ -4641,6 +4669,8 @@ function softReload(){ try{ sessionStorage.setItem('dtt.back',S.tab||''); }catch
     if(away&&S.token&&Date.now()-away>30*60*1000&&!hasDraft()) softReload();
   });
 })();
+
+setInterval(themeTick,30000); document.addEventListener('visibilitychange',themeTick); window.addEventListener('focus',themeTick);
 
 /* ═════════ 啟動 ═════════ */
 (function init(){
