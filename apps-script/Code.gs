@@ -101,8 +101,13 @@ const CONFIG_DEFAULTS = [
   ['等待外部提醒天數', 7, '等待外部超過幾天沒更新，列入主管摘要提醒'],
   ['Gemini模型', DEFAULT_MODEL, 'AI 彙整使用的模型；API 金鑰請放在 Apps Script「專案設定 → 指令碼屬性」的 GEMINI_API_KEY'],
   ['日報收件人', '', '留空＝寄給該員工的負責主管（或所有主管）；也可填 Email，多個用逗號分隔'],
-  ['日報提醒時間', '23:30', '員工當天沒更新進度時自動寄提醒信的時間（以 15 分鐘為單位，會有前後 15 分鐘誤差）']
+  ['日報提醒時間', '23:30', '員工當天沒更新進度時自動寄提醒信的時間（以 15 分鐘為單位，會有前後 15 分鐘誤差）'],
+  ['早上寄工作清單給同仁', '否', '是／否。預設「否」：由主管在系統的「派發清單」寄出'],
+  ['早上寄團隊摘要給主管', '是', '是／否'],
+  ['晚上提醒還沒回報的人', '是', '是／否']
 ];
+/** 自動寄信的開關：設定表沒有這一項時用預設值 */
+function cfgOn_(cfg, key, def) { const v = String(cfg[key] == null ? '' : cfg[key]).trim(); return v ? /^(是|開|true|yes|1)$/i.test(v) : def; }
 
 /* ───────────── 選單與初始化 ───────────── */
 
@@ -208,7 +213,7 @@ function ensureTaskCols_() {
 
 /* ───────────── 網頁 ───────────── */
 
-const API_VERSION = '2026-12-25';
+const API_VERSION = '2027-01-01';
 function doGet(e) {
   /* 用瀏覽器打開 …/exec?ping=1 可以確認目前部署的是不是新版（有 doPost） */
   if (e && e.parameter && e.parameter.ping) {
@@ -336,6 +341,7 @@ function bootstrap_(actor) {
     reportedToday: !!(me && me.name in reps),
     reportedAt: me ? reps[me.name] || '' : '',
     reportsToday: me && me.role === '主管' ? reps : null,
+    dayMail: me && me.role === '主管' ? dayMailMap_() : null,
     myEmail: me ? me.email : '',
     leaveToday: leaveMap_(readLeaves_(), fmt_(new Date(), 'yyyy-MM-dd')),
     recurring: me && me.role === '主管' ? readRecur_().map(recurClient_) : [],
@@ -798,7 +804,10 @@ function settingsView_(cfg) {
     reportTo: String(cfg['日報收件人'] || ''),
     digestHour: String(cfg['每日摘要時間'] === '' || cfg['每日摘要時間'] == null ? 8 : cfg['每日摘要時間']),
     reminderTime: reminderTime_(cfg).text,
-    url: String(cfg['系統網址'] || '')
+    url: String(cfg['系統網址'] || ''),
+    autoTasks: cfgOn_(cfg, '早上寄工作清單給同仁', false),
+    autoDigest: cfgOn_(cfg, '早上寄團隊摘要給主管', true),
+    autoRemind: cfgOn_(cfg, '晚上提醒還沒回報的人', true)
   };
 }
 
@@ -819,6 +828,9 @@ function api_saveSettings(token, v) {
   if (v.title != null) setConfig_('系統名稱', String(v.title).trim() || '每日工作追蹤');
   if (v.reportTo != null) setConfig_('日報收件人', String(v.reportTo).trim());
   if (v.url != null) setConfig_('系統網址', String(v.url).trim());
+  if (v.autoTasks != null) setConfig_('早上寄工作清單給同仁', v.autoTasks ? '是' : '否');
+  if (v.autoDigest != null) setConfig_('早上寄團隊摘要給主管', v.autoDigest ? '是' : '否');
+  if (v.autoRemind != null) setConfig_('晚上提醒還沒回報的人', v.autoRemind ? '是' : '否');
   if (v.digestHour != null) {
     const h = parseInt(v.digestHour, 10);
     if (isNaN(h) || h < 0 || h > 23) throw new Error('每日摘要時間請填 0～23');
@@ -1806,6 +1818,7 @@ function eveningReminderNow() { eveningReminder_(true); }
 function eveningReminder() { eveningReminder_(false); }
 function eveningReminder_(force) {
   const cfg = getConfig_();
+  if (!force && !cfgOn_(cfg, '晚上提醒還沒回報的人', true)) return;
   const now = new Date();
   if (!force && Number(fmt_(now, 'u')) >= 6 && String(cfg['週末寄送摘要']) !== '是') return;
   const today = fmt_(now, 'yyyy-MM-dd');
@@ -1819,10 +1832,10 @@ function eveningReminder_(force) {
     const html = mailShell_(cfg, '提醒：今天還沒更新工作進度',
       '<p style="margin:0 0 14px">' + esc_(p.name) + ' 您好，系統沒有收到您今天（' + fmt_(now, 'M/d') + '）的進度更新。</p>' +
       '<div style="background:#FFF5D6;border-left:4px solid #C98A00;border-radius:4px;padding:10px 14px;margin:0 0 16px;font-size:14px">' +
-      '打開系統的「工作回報」，有變動的工作點一下，再按 <b>「送出」</b> 就完成了，不用另外寄日報。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
+      '打開系統的「工作回報」，有變動的工作點一下，再按 <b>「送出」</b> 就完成了。' + (url ? '　<a href="' + esc_(url) + '" style="color:#2D5BE3;font-weight:600">開啟系統 →</a>' : '') +
       '<br><span style="color:#6C6B80;font-size:13px">在系統上回報，進度與時間會記錄得最完整正確；也可以直接回覆這封信更新進度。</span></div>' +
       '<div style="font-weight:700;margin:6px 0 8px">您目前的工作（' + mine.length + ' 件）</div>' + taskTableHtml_(mine, today) + multiGuideHtml_(mine));
-    const plain = p.name + ' 您好，系統沒有收到您今天的進度更新。\n打開系統的「工作回報」，有變動的工作點一下，再按「送出」就完成了，不用另外寄日報。' +
+    const plain = p.name + ' 您好，系統沒有收到您今天的進度更新。\n打開系統的「工作回報」，有變動的工作點一下，再按「送出」就完成了。' +
       (url ? '\n開啟系統：' + url : '') + '\n\n' + mine.map(t => '#' + t.id + ' ' + lineCore_(t) + '｜' + t.status).join('\n') + '\n\n' + multiGuidePlain_(mine);
     GmailApp.sendEmail(p.email, '【代辦提醒】' + fmt_(now, 'M/d') + ' 今天還沒更新工作進度', plain, { htmlBody: html, name: String(cfg['系統名稱'] || '每日工作追蹤') });
   });
@@ -1898,7 +1911,6 @@ function dailyDigest_(force) {
   const people = getPeople_();
   const tasks = readTasks_();
   const today = fmt_(now, 'yyyy-MM-dd');
-  const tomorrow = fmt_(new Date(now.getTime() + 864e5), 'yyyy-MM-dd');
   const sal = reportHeader_(cfg);
   const name = String(cfg['系統名稱'] || '每日工作追蹤');
   const md = fmt_(now, 'M/d');
@@ -1906,33 +1918,15 @@ function dailyDigest_(force) {
 
   const leaves = readLeaves_();
   const lvToday = leaveMap_(leaves, today);
-  const evToday = readEvents_().filter(e => e.from <= today && e.to >= today).sort((a, b) => (a.start || '99') < (b.start || '99') ? -1 : 1);
-  // 員工：自己的清單（今天全天請假就不寄）
-  people.forEach(p => {
-    if (!p.email || lvToday[p.name] === '全天') return;
-    const mine = tasks.filter(t => t.assignee === p.name && t.status !== '完成');
-    if (!mine.length) return;
-    const text = buildReportText_(mine, sal, today, true);
-    const alerts = [];
-    mine.forEach(t => {
-      const due = dateStr_(t.due);
-      if (isOverdue_(t, today)) alerts.push('⚠ 逾期：' + lineCore_(t) + '（期限 ' + due + '）');
-      else if (t.status !== '待確認' && (due === tomorrow || due === today)) alerts.push('⏰ ' + (due === today ? '今天' : '明天') + '到期：' + lineCore_(t));
-    });
-    const ordered = orderTasks_(mine);
-    const myEv = evToday.filter(e => eventFor_(e, p.name));
-    if (myEv.length) alerts.unshift('📅 今日行程：' + myEv.map(eventLine_).join('；'));
-    const plain = (alerts.length ? alerts.join('\n') + '\n\n' : '') + text + '\n\n' +
-      ordered.map(t => '#' + t.id + ' ' + lineCore_(t)).join('\n') + '\n\n' + SYSTEM_HINT + '\n開啟系統：' + appUrl_(cfg) + '\n\n' + multiGuidePlain_(ordered);
-    const html = mailShell_(cfg, md + ' 今日預計作業事項',
-      hintHtml_(cfg) +
-      (alerts.length ? '<div style="background:#FDEDF4;border-radius:4px;padding:10px 14px;margin-bottom:14px;color:#A2275C">' +
-        alerts.map(esc_).join('<br>') + '</div>' : '') + preHtml_(text) +
-      '<div style="font-weight:700;margin:18px 0 8px">工作明細</div>' + taskTableHtml_(ordered, today) + multiGuideHtml_(ordered));
-    GmailApp.sendEmail(p.email, '【代辦｜每日作業】' + md + ' ' + p.name + ' 今日預計作業事項', plain, { htmlBody: html, name: name });
-  });
+  // 同仁：自己的清單。預設關閉，由主管在「派發清單」寄（今天全天請假就不寄）
+  if (force || cfgOn_(cfg, '早上寄工作清單給同仁', false)) {
+    const ctx = dayMailCtx_(cfg, tasks, now), sentTo = [];
+    people.forEach(p => { if (p.email && lvToday[p.name] !== '全天' && sendDayMail_(p, ctx, '', '')) sentTo.push(p.name); });
+    markDayMail_(sentTo);
+  }
 
   // 主管：全員清單＋提醒
+  if (!force && !cfgOn_(cfg, '早上寄團隊摘要給主管', true)) return;
   const managers = people.filter(p => p.role === '主管' && p.email);
   if (!managers.length) return;
   const notStartedDays = Number(cfg['未開始提醒天數']) || 2;
@@ -1973,6 +1967,96 @@ function dailyDigest_(force) {
       sec.map(s => '<div style="font-weight:700;color:#2D5BE3;margin:18px 0 6px">■ ' + esc_(s.name) + '</div>' + preHtml_(s.text)).join(''));
     GmailApp.sendEmail(m.email, '【團隊摘要】' + md + ' 作業進度', plain, { htmlBody: html, name: name });
   });
+}
+
+/* ───────────── 派發清單：把今天的工作寄給同仁 ───────────── */
+
+function dayMailCtx_(cfg, tasks, now) {
+  const today = fmt_(now, 'yyyy-MM-dd');
+  return {
+    cfg: cfg, tasks: tasks, today: today, tomorrow: fmt_(new Date(now.getTime() + 864e5), 'yyyy-MM-dd'), md: fmt_(now, 'M/d'),
+    sal: reportHeader_(cfg), name: String(cfg['系統名稱'] || '每日工作追蹤'),
+    events: readEvents_().filter(e => e.from <= today && e.to >= today).sort((a, b) => (a.start || '99') < (b.start || '99') ? -1 : 1)
+  };
+}
+/** 某個人今天的清單與提醒；沒有未完成的工作時回傳 null */
+function dayListOf_(p, c) {
+  const mine = orderTasks_(c.tasks.filter(t => t.assignee === p.name && t.status !== '完成'));
+  if (!mine.length) return null;
+  const alerts = [];
+  const ev = c.events.filter(e => eventFor_(e, p.name));
+  if (ev.length) alerts.push('📅 今日行程：' + ev.map(eventLine_).join('；'));
+  mine.forEach(t => {
+    const due = dateStr_(t.due);
+    if (isOverdue_(t, c.today)) alerts.push('⚠ 逾期：' + lineCore_(t) + '（期限 ' + due + '）');
+    else if (t.status !== '待確認' && (due === c.tomorrow || due === c.today)) alerts.push('⏰ ' + (due === c.today ? '今天' : '明天') + '到期：' + lineCore_(t));
+  });
+  return { tasks: mine, alerts: alerts };
+}
+function alertHtml_(alerts) {
+  return alerts.length ? '<div style="background:#FDEDF4;border-radius:4px;padding:10px 14px;margin-bottom:14px;color:#A2275C">' + alerts.map(esc_).join('<br>') + '</div>' : '';
+}
+function noteHtml_(note) {
+  return note ? '<div style="background:#FFF5D6;border-left:4px solid #C98A00;border-radius:4px;padding:10px 14px;margin:0 0 14px;font-size:16px;line-height:1.7">' + esc_(note).replace(/\n/g, '<br>') + '</div>' : '';
+}
+/** from：主管姓名（自動寄送時是空字串）；note：主管想說的話 */
+function sendDayMail_(p, c, from, note) {
+  const d = dayListOf_(p, c);
+  if (!p.email || !d) return false;
+  const text = buildReportText_(d.tasks, c.sal, c.today, true);
+  const hi = from ? p.name + ' 您好，以下是您今天的工作（' + d.tasks.length + ' 件），麻煩協助辦理，謝謝。' : '';
+  const html = mailShell_(c.cfg, c.md + ' 今日預計作業事項',
+    (hi ? '<p style="margin:0 0 14px;font-size:16px;line-height:1.7">' + esc_(hi) + '<br>' + esc_(from) + '</p>' : '') + noteHtml_(note) +
+    hintHtml_(c.cfg) + alertHtml_(d.alerts) + (from ? '' : preHtml_(text)) +
+    '<div style="font-weight:700;margin:18px 0 8px">工作明細</div>' + taskTableHtml_(d.tasks, c.today) + multiGuideHtml_(d.tasks));
+  const plain = (hi ? hi + '\n' + from + '\n\n' : '') + (note ? note + '\n\n' : '') + (d.alerts.length ? d.alerts.join('\n') + '\n\n' : '') + (from ? '' : text + '\n\n') +
+    d.tasks.map(t => '#' + t.id + ' ' + lineCore_(t) + '｜期限 ' + dateStr_(t.due)).join('\n') + '\n\n' + SYSTEM_HINT + '\n開啟系統：' + appUrl_(c.cfg) + '\n\n' + multiGuidePlain_(d.tasks);
+  GmailApp.sendEmail(p.email, '【代辦｜每日作業】' + c.md + ' ' + p.name + ' 今日預計作業事項', plain, { htmlBody: html, name: from ? from + '（' + c.name + '）' : c.name });
+  return true;
+}
+/** 今天寄給誰、幾點寄的：{ 姓名: 'HH:mm' } */
+function dayMailMap_() {
+  let v = {};
+  try { v = JSON.parse(PropertiesService.getScriptProperties().getProperty('DAY_MAIL') || '{}'); } catch (e) { v = {}; }
+  return v.day === fmt_(new Date(), 'yyyy-MM-dd') ? v.m || {} : {};
+}
+function markDayMail_(names) {
+  if (!names.length) return;
+  const m = dayMailMap_(), at = fmt_(new Date(), 'HH:mm');
+  names.forEach(n => { m[n] = at; });
+  PropertiesService.getScriptProperties().setProperty('DAY_MAIL', JSON.stringify({ day: fmt_(new Date(), 'yyyy-MM-dd'), m: m }));
+}
+function pickPeople_(names) {
+  const want = (Array.isArray(names) ? names : []).map(n => String(n).trim());
+  const list = getPeople_().filter(p => want.indexOf(p.name) >= 0);
+  if (!list.length) throw new Error('請選擇要寄給誰');
+  return list;
+}
+/** 主管按「寄出」：每個人只收到自己的清單 */
+function api_sendDayTasks(token, names, note) {
+  const actor = mustManager_(token), list = pickPeople_(names), txt = String(note || '').trim().slice(0, 1000);
+  const c = dayMailCtx_(getConfig_(), readTasks_(), new Date());
+  const out = { sent: [], noMail: [], noTask: [], failed: [] };
+  list.forEach(p => {
+    if (!p.email) { out.noMail.push(p.name); return; }
+    try { (sendDayMail_(p, c, actor, txt) ? out.sent : out.noTask).push(p.name); }
+    catch (e) { console.error('派發清單', p.name, e); out.failed.push(p.name); }
+  });
+  markDayMail_(out.sent);
+  out.data = bootstrap_(actor);
+  return out;
+}
+/** 主管改用自己的 Gmail 寄：一封信，內容是選到的每個人 */
+function api_prepareDayTasks(token, names, note) {
+  const actor = mustManager_(token), list = pickPeople_(names), txt = String(note || '').trim().slice(0, 1000);
+  const me = mustPerson_(getPeople_(), actor), c = dayMailCtx_(getConfig_(), readTasks_(), new Date());
+  const secs = list.map(p => ({ p: p, d: dayListOf_(p, c) })).filter(x => x.d && x.p.email);
+  if (!secs.length) throw new Error('選到的人都沒有 Email 或沒有未完成的工作');
+  const hi = '各位好，以下是今天的工作，麻煩協助辦理，謝謝。';
+  const html = mailShell_(c.cfg, c.md + ' 今日預計作業事項', '<p style="margin:0 0 14px;font-size:16px;line-height:1.7">' + hi + '</p>' + noteHtml_(txt) +
+    secs.map(x => '<div style="font-weight:700;color:#2D5BE3;margin:20px 0 8px;font-size:17px">■ ' + esc_(x.p.name) + '（' + x.d.tasks.length + ' 件）</div>' + alertHtml_(x.d.alerts) + taskTableHtml_(x.d.tasks, c.today)).join(''));
+  const plain = hi + '\n\n' + (txt ? txt + '\n\n' : '') + secs.map(x => '■ ' + x.p.name + '\n' + x.d.tasks.map((t, i) => (i + 1) + '.' + lineCore_(t) + '｜期限 ' + dateStr_(t.due)).join('\n')).join('\n\n') + '\n\n開啟系統：' + appUrl_(c.cfg);
+  return { to: secs.map(x => x.p.email), noMail: [], subject: '【今日工作】' + c.md + ' 預計作業事項', html: html, plain: plain, myEmail: me.email };
 }
 
 /** 產生回報說明：第一句為「回報開頭」，下面逐項列出 */
