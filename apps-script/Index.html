@@ -1890,6 +1890,16 @@ html button.tile.tile.on .hint2{font-weight:700}
 @media (prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
 html textarea.inp.inp,html[data-theme] .dialog textarea.inp.inp{border-radius:16px!important}
 @media (min-width:761px){.dialog:has(.tt-mode) .d-foot{position:sticky;bottom:0;z-index:2;padding:14px 24px 16px;border-top:1px solid var(--line);background:var(--sf);border-radius:0 0 22px 22px}}
+
+/* ═════════ 主管的寄日報 ═════════ */
+.rep-pick{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.rep-pick:empty{display:none}
+.rep-pick .seg button{min-height:42px;padding:8px 16px;font-size:16px}
+.dialog .mail-prev.mail-prev{background:#fff!important;color:#1d2733!important;padding:14px 16px!important;border-radius:12px!important}
+@media (max-width:760px){
+  .wtools.mgr{gap:6px}.wtools.mgr .wt{flex:1 1 auto;justify-content:center;padding:8px 6px;font-size:16px}.wtools.mgr .wt svg{display:none}
+  .wtools.mgr{width:calc(100% + 24px)}
+  .rep-pick .seg{width:100%}.rep-pick .seg button{flex:1}
+}
 </style>
 </head>
 <body>
@@ -2113,6 +2123,28 @@ function buildReportText(list){
   return lines.join('\n');
 }
 
+/* 主管的日報：團隊進度 */
+function buildTeamReport(only){
+  const o={latest:true,status:true,done:true}, up=t=>d10(t.updatedAt)===S.today||d10(t.doneAt)===S.today;
+  const st=dayStaff().filter(x=>x.n&&x.lv!=='全天'), op=S.tasks.filter(t=>t.status!=='完成'&&t.status!=='待確認');
+  const wt=S.tasks.filter(t=>t.status==='待確認').length, dn=S.tasks.filter(t=>t.status==='完成'&&d10(t.doneAt)===S.today).length;
+  const out=['今日團隊工作進度報告如下：','已回報 '+st.filter(x=>x.at).length+'／'+st.length+' 人；進行中 '+op.length+' 件，逾期 '+op.filter(isOverdue).length+' 件，今天完成 '+dn+' 件'+(wt?'，待確認 '+wt+' 件':'')+'。'];
+  let n=0;
+  S.people.forEach(p=>{
+    const L=teamTasks(p.name,o).filter(t=>!only||up(t)); if(!L.length) return;
+    const lv=(S.leaveToday||{})[p.name]; n+=L.length;
+    out.push('','【'+p.name+'】'+L.length+' 件'+(lv?'（今日請假'+(lv==='全天'?'':'・'+lv)+'）':''));
+    L.forEach((t,i)=>out.push((i+1)+'. '+teamLine(t,o)));
+  });
+  if(!n) out.push('',only?'今天還沒有更新的工作。':'目前沒有進行中的工作。');
+  return {text:out.join('\n'),n};
+}
+function repHtml(title,text){
+  const L=String(text||'').split('\n').map(l=>{ const t=l.trim(); if(!t) return '<div style="height:10px;line-height:10px">&nbsp;</div>';
+    const h=esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1">$1</a>'); return t[0]==='【'?'<div style="font-weight:bold;font-size:16px;color:#1F3A5F">'+h+'</div>':'<div>'+h+'</div>'; }).join('');
+  return '<div style="font-family:Arial,\'Microsoft JhengHei\',sans-serif;font-size:15px;line-height:1.8;color:#1d2733"><div style="font-size:18px;font-weight:bold;margin-bottom:8px">'+esc(title)+'</div>'+L+'</div>';
+}
+
 /* 全員代辦文字清單（主管）：依每個人在系統上回報的最新進度產出，可貼到 LINE */
 const TT_HEAD='今日代辦事項說明如下，謝謝。';
 function teamLine(t,o){
@@ -2229,7 +2261,7 @@ const RP_ST={go:'進行中',stuck:'等待外部',pause:'暫停',done:'完成'};
 const DAY_PCT=[25,50,75,90];
 function mgrNow(){ return isMgr(S.me); }
 function dayHtml(){ return mgrNow()&&S.tab!=='mine'?dayMgrHtml():dayEmpHtml(); }
-const mineActs=()=>`<div class="mn-acts">${mineSeg()}<button class="btn" data-act="addTask">${ICON.plus}新增自己的工作</button>${hasOwn()?`<button class="btn mail" data-act="genReport">${ICON.mail}寄日報</button>`:''}</div>`;
+const mineActs=()=>`<div class="mn-acts">${mineSeg()}<button class="btn" data-act="addTask">${ICON.plus}新增自己的工作</button></div>`;
 const mineSeg=()=>`<div class="seg" role="group" aria-label="我的工作顯示方式">${[['day','今天回報'],['all','全部工作']].map(([k,l])=>`<button class="${(S.mineV==='all'?'all':'day')===k?'on':''}" data-act="mineV" data-v="${k}">${l}</button>`).join('')}</div>`;
 /* 草稿：還沒送出前，重新整理或切換頁面都不會不見 */
 /* 人員：直接點選，不用下拉。all 有給＝可以選全部 */
@@ -2361,8 +2393,8 @@ function navSecs(){
 const hasOwn=()=>S.tasks.some(t=>t.assignee===S.me&&(t.status!=='完成'||d10(t.doneAt)===S.today));
 function workTools(){
   const b=(act,ico,label,cls,v)=>`<button class="wt ${cls||''}" data-act="${act}" ${v?`data-v="${v}"`:''}>${ico}<span>${label}</span></button>`;
-  return `<div class="wtools" role="toolbar" aria-label="工作操作">${isMgr(S.me)
-    ?b('tab',ICON.plus,'指派工作','pri m-hide'+(S.tab==='assign'?' on':''),'assign')+b('openTeamText',ICON.mail,'派發清單','mail')+b('openLeave',ic('leave'),'請假管理')+(hasOwn()?b('genReport',ICON.mail,'寄日報','mail m-hide'):'')
+  return `<div class="wtools${isMgr(S.me)?' mgr':''}" role="toolbar" aria-label="工作操作">${isMgr(S.me)
+    ?b('tab',ICON.plus,'指派工作','pri m-hide'+(S.tab==='assign'?' on':''),'assign')+b('openTeamText',ICON.mail,'派發清單','mail')+b('genReport',ICON.mail,'寄日報','mail')+b('openLeave',ic('leave'),'請假管理')
     :b('addTask',ICON.plus,'新增工作','pri')+b('genReport',ICON.mail,'寄日報','mail')+b('openLeave',ic('leave'),'請假','m-hide')}${b('openWmore','','更多…')}</div>`;
 }
 function secOf(tab){ if(tab==='assign') return navSecs()[0]; return navSecs().find(x=>x.subs.some(y=>y[0]===tab)); }
@@ -3575,9 +3607,10 @@ function renderModal(){
   else if(m.kind==='mailReady'){
     const r=m.r, mailto='mailto:'+encodeURIComponent(r.to.join(','))+'?subject='+encodeURIComponent(r.subject);
     html=shell(r.title||'日報已準備好','從你自己的信箱寄出',`
-      <dl class="kv"><dt>寄件人</dt><dd>${r.myEmail?esc(r.myEmail)+'（你自己的 Gmail）':'你目前登入的 Gmail'}</dd><dt>收件人</dt><dd>${esc(r.to.join('、'))}</dd><dt>主旨</dt><dd>${esc(r.subject)}</dd></dl>
+      <dl class="kv"><dt>寄件人</dt><dd>${r.myEmail?esc(r.myEmail)+'（你自己的 Gmail）':'你目前登入的 Gmail'}</dd><dt>收件人</dt><dd>${r.to.length?esc(r.to.join('、')):'<b>請在 Gmail 自己填</b>'}</dd><dt>主旨</dt><dd>${esc(r.subject)}</dd></dl>
+      ${r.to.length?'':`<div class="note tt-warn" style="margin-top:12px">${ic('alert')} 系統裡沒有主管的 Email，所以帶不出收件人。這次請在 Gmail 的「收件者」自己填；管理者到「管理」的「人員」補上後，就會自動帶入。</div>`}
       ${r.noMail&&r.noMail.length?`<div class="note" style="margin-top:12px;background:var(--amber-soft);color:var(--amber-ink)">直屬主管 ${esc(r.noMail.join('、'))} 還沒有設定 Email，這次不會收到，請通知管理者補上。</div>`:''}
-      <ol class="mail-steps"><li>按下「複製內容並開啟 Gmail」</li><li>Gmail 撰寫視窗打開後，在<b>內文按 Ctrl+V</b>（手機長按→貼上），表格格式會一起貼上</li><li>確認後按 Gmail 的「傳送」</li></ol>
+      <ol class="mail-steps"><li>按下「複製內容並開啟 Gmail」</li><li>Gmail 撰寫視窗打開後，在<b>內文按 Ctrl+V</b>（手機長按→貼上），格式會一起貼上</li><li>${r.to.length?'確認後':'填好收件者，'}按 Gmail 的「傳送」</li></ol>
       ${m.opened?`<div class="${m.copied?'oklist':'errlist'}" style="margin-top:10px">${m.copied?'已複製內容並開啟 Gmail，到內文貼上就好。沒有跳出視窗的話，請允許瀏覽器開啟彈出視窗後再按一次。':'複製沒有成功，請按「再複製一次」或「複製純文字」後再貼上。'}</div>`:''}
       <div class="mail-prev">${r.html}</div>`,
       `<a class="btn left" href="${esc(mailto)}" target="_blank" rel="noopener">用其他郵件程式</a><button class="btn" data-act="copyPlain">複製純文字</button><button class="btn" data-act="copyReport">再複製一次</button><button class="btn primary" data-act="openGmail">${ic('clip')}複製內容並開啟 Gmail</button>`,true);
@@ -3638,11 +3671,13 @@ function renderModal(){
       cancel+`<button class="btn danger" data-act="submitDelete">確定刪除</button>`);
   }
   else if(m.kind==='text'){
-    html=shell('寄日報','確認內容後，用你自己的信箱寄給主管',
-      `<div class="rep-sec"><span class="n">1</span>回報說明<button class="btn sm" data-act="copy" style="margin-left:auto">複製</button></div>
+    const tm=m.scope==='team', pk=(k,v,on,l)=>`<button class="${on?'on':''}" data-act="repScope" data-k="${k}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
+    html=shell('寄日報',tm?'把團隊今天的進度，用你自己的信箱寄出去':'確認內容後，用你自己的信箱寄給主管',
+      `${isMgr(S.me)?`<div class="rep-pick">${hasOwn()?`<div class="seg" role="group" aria-label="日報內容">${pk('scope','own',!tm,'我的工作')}${pk('scope','team',tm,'團隊進度')}</div>`:''}${tm?`<div class="seg" role="group" aria-label="列出哪些工作">${pk('only','',!m.only,'全部工作')}${pk('only','1',m.only,'今天有更新的')}</div>`:''}</div>`:''}
+       <div class="rep-sec">${tm?'':'<span class="n">1</span>'}${tm?'日報內容<span class="opt" style="font-weight:400;color:var(--muted);font-size:14.5px">可直接修改</span>':'回報說明'}<button class="btn sm" data-act="copy" style="margin-left:auto">複製</button></div>
        <textarea class="inp report-text" id="repText" data-bind="m.text" style="min-height:220px">${esc(m.text)}</textarea>
-       <div class="note" style="margin-top:14px">寄出後，主管收到的日報會附上工作明細表格。${S.aiEnabled?'（AI 摘要不放在信裡，主管可以在系統上查看）':''}</div>
-       <div class="rep-sec"><span class="n">2</span>工作明細表格<span class="opt" style="font-weight:400;color:var(--faint);font-size:14.5px">寄出時依系統最新進度自動附上（${m.count} 件）</span></div>`+
+       ${tm?'':`<div class="note" style="margin-top:14px">寄出後，主管收到的日報會附上工作明細表格。${S.aiEnabled?'（AI 摘要不放在信裡，主管可以在系統上查看）':''}</div>
+       <div class="rep-sec"><span class="n">2</span>工作明細表格<span class="opt" style="font-weight:400;color:var(--faint);font-size:14.5px">寄出時依系統最新進度自動附上（${m.count} 件）</span></div>`}`+
       (S.myEmail?`<div class="note" style="margin-top:14px">日報會從<b>你自己的信箱（${esc(S.myEmail)}）</b>寄出：按下按鈕後系統會準備好內容，再打開你的 Gmail 撰寫視窗。</div>`
         :`<div class="note" style="margin-top:14px;background:var(--pink-soft);color:var(--pink-ink)">${ic('alert')} 你還沒有設定 Email，無法寄出日報。請先填寫你自己的信箱：</div>
           <div style="display:flex;gap:8px;margin-top:8px"><input class="inp" type="email" data-bind="m.myEmail" value="${esc(m.myEmail||'')}" placeholder="例：yourname@gmail.com"><button class="btn primary" data-act="saveMyEmail">儲存</button></div>`),
@@ -4027,17 +4062,27 @@ const A = {
   },
   /* 還沒送出今天的回報（或又改了內容）：先送出，信裡才會是最新進度 */
   genReport(){
-    if(!hasOwn()) return toast('目前沒有工作',true);
+    if(!hasOwn()) return isMgr(S.me)?A.mailOpen('team'):toast('你名下目前沒有工作，沒有內容可以寄',true);
     if(dayTasks().length&&(!S.reportedToday||dayChanged().length)&&!S.daySending){
       const t=mgrNow()?'mine':'day'; if(S.tab!==t||(t==='mine'&&S.mineV==='all')){ S.mineV='day'; A.tab({dataset:{v:t}}); }
       S.mailAfter=true; A.daySend(); if(!S.daySending) S.mailAfter=false; return;
     }
     A.mailOpen();
   },
-  mailOpen(){
+  mailOpen(scope){
+    if(scope==='team'){
+      const q=buildTeamReport(false); if(!q.n) return toast('團隊目前沒有工作，沒有內容可以寄',true);
+      S.modal={kind:'text',color:'#2457D6',scope:'team',only:false,text:q.text,ai:'',count:0,keep:{}}; return renderModal();
+    }
     const list=S.tasks.filter(t=>t.assignee===S.me && (t.status!=='完成' || (t.doneAt && t.doneAt.slice(0,10)===S.today)));
     if(!list.length) return toast('目前沒有工作',true);
-    S.modal={kind:'text',color:'#2457D6',text:buildReportText(list),ai:'',count:list.length}; renderModal();
+    S.modal={kind:'text',color:'#2457D6',scope:'own',text:buildReportText(list),ai:'',count:list.length,keep:{}}; renderModal();
+  },
+  repScope(el){
+    const m=S.modal, k=el.dataset.k, v=el.dataset.v;
+    if(k==='scope'){ if(m.scope===v) return; m.keep[m.scope]=m.text; m.scope=v; m.text=m.keep[v]!==undefined?m.keep[v]:buildTeamReport(m.only).text; }
+    else { if(!!m.only===!!v) return; m.only=!!v; m.text=buildTeamReport(m.only).text; }
+    renderModal();
   },
   copy(){ copyText($('#repText').value,'已複製回報說明'); },
   aiDaily(){
@@ -4048,9 +4093,13 @@ const A = {
   sendReport(){
     const m=S.modal; if(!S.myEmail) return toast('請先填寫你的 Email',true);
     m.sending=true; renderModal();
+    const tm=m.scope==='team', d=Number(S.today.slice(5,7))+'/'+Number(S.today.slice(8,10)), who=tm?'團隊工作進度（'+S.me+'）':S.me+' 工作回報';
+    const mine=()=>({subject:'【日報】'+d+' '+who,html:repHtml(d+' '+who,m.text),plain:m.text});
     api('api_prepareDailyReport',S.token,m.text,m.ai).then(res=>{
-      applyData(res.data); S.modal={kind:'mailReady',color:'#2457D6',r:res}; render();
-    }).catch(err=>{ m.sending=false; if(S.modal===m) renderModal();
+      applyData(res.data); if(tm) Object.assign(res,mine()); S.modal={kind:'mailReady',color:'#2457D6',r:res}; render();
+    }).catch(err=>{ m.sending=false;
+      if(/主管還沒有設定 Email/.test(errMsg(err))){ if(S.modal===m){ S.modal={kind:'mailReady',color:'#2457D6',r:Object.assign({to:[],noMail:[],myEmail:S.myEmail},mine())}; renderModal(); } return; }
+      if(S.modal===m) renderModal();
       if(/NEED_EMAIL/.test(errMsg(err))){ S.myEmail=''; renderModal(); return toast('請先填寫你的 Email',true); } onErr(err); });
   },
   myProfile(){
@@ -4641,7 +4690,8 @@ const Demo=(()=>{
     api_aiDaily(a){ return '- 完成福國社宅初驗複驗總結會議紀錄確認，已提報主管\n- 建築模組案期末報告持續修正，第三季執委會會議紀錄進度 75%\n- **北市圖資案**仍在等待叡揚報價，已逾期 2 天，可能需要主管協助催辦\n- 明日重點：完成會議紀錄併入報告書、再次追蹤叡揚'; },
     api_prepareDailyReport(a,text,ai){ const p=ppl.find(x=>x.name===a); if(!p.email) throw new Error('NEED_EMAIL'); reported[a]=fdt(now()).slice(11,16);
       const sup=String(p.supervisor||'').split('、').map(n=>ppl.find(x=>x.name===n)).filter(Boolean);
-      return {to:(sup.length?sup:ppl.filter(x=>x.role==='主管')).filter(x=>x.email).map(x=>x.email),noMail:sup.filter(x=>!x.email).map(x=>x.name),subject:'【日報】'+a+' 工作回報',
+      const to=(sup.some(x=>x.email)?sup:ppl.filter(x=>x.role==='主管'&&x.name!==a)).filter(x=>x.email).map(x=>x.email); if(!to.length) throw new Error('主管還沒有設定 Email，無法寄出日報，請通知管理者到「人員管理」補上主管的 Email');
+      return {to,noMail:sup.filter(x=>!x.email).map(x=>x.name),subject:'【日報】'+a+' 工作回報',
         html:'<div style="font-family:sans-serif;padding:16px"><h3 style="margin:0 0 8px">'+a+' 工作日報</h3><pre style="white-space:pre-wrap;font-family:inherit">'+esc(text)+'</pre><table border="1" cellpadding="6" style="border-collapse:collapse"><tr><th>工作</th><th>狀態</th></tr><tr><td>（預覽示範）</td><td>進行中</td></tr></table></div>',
         plain:text,myEmail:p.email,data:boot(a)}; },
     api_sendDayTasks(a,names,note){ mustMgr(a); const out={sent:[],noMail:[],noTask:[],failed:[]}; names.forEach(n=>{ const p=ppl.find(x=>x.name===n); if(!p) return; if(!p.email) out.noMail.push(n); else if(!tasks.some(t=>t.assignee===n&&t.status!=='完成')) out.noTask.push(n); else { out.sent.push(n); demoMail[n]=fdt(now()).slice(11,16); } }); out.data=boot(a); return out; },
