@@ -1870,6 +1870,26 @@ html button.tile.tile.on .hint2{font-weight:700}
 @media (min-width:761px){.themes{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.th-opt .ds{line-height:1.35}
   .dialog:has(.th-auto) .d-foot{position:sticky;bottom:0;z-index:2;padding:14px 24px 16px;border-top:1px solid var(--line);background:var(--sf);border-radius:0 0 22px 22px}}
 @media (max-width:760px){.th-half{width:76px;height:48px}.th-auto{gap:12px;padding:12px}.th-auto .nm{font-size:17px}}
+
+/* ═════════ 派發清單、自動寄信開關 ═════════ */
+.tt-mode{margin:0 0 18px}
+.tt-warn{margin-top:14px;background:var(--amber-soft);border-color:var(--amber);color:var(--ink);font-size:16px;line-height:1.6}
+.tt-res{margin-bottom:18px}.tt-res.bad>span{background:var(--pink)}
+.who-pill.nomail{opacity:.62;cursor:not-allowed}
+.d-foot .mail-go{display:inline-flex;align-items:center;gap:9px;min-width:150px;justify-content:center}
+.sw-list{display:grid;gap:4px}
+.sw{display:flex;align-items:center;gap:14px;padding:12px 4px;cursor:pointer;border-bottom:1px solid var(--line)}
+.sw:last-child{border-bottom:0}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{flex:none;width:52px;height:30px;border-radius:99px;background:var(--line-2);position:relative;transition:background .15s}
+.sw i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .15s}
+.sw input:checked+i{background:var(--teal-fill,var(--teal))}
+.sw input:checked+i::after{transform:translateX(22px)}
+.sw input:focus-visible+i{outline:3px solid var(--blue);outline-offset:2px}
+.sw b{display:block;font-size:17px}.sw small{display:block;margin-top:2px;font-size:15px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
+html textarea.inp.inp,html[data-theme] .dialog textarea.inp.inp{border-radius:16px!important}
+@media (min-width:761px){.dialog:has(.tt-mode) .d-foot{position:sticky;bottom:0;z-index:2;padding:14px 24px 16px;border-top:1px solid var(--line);background:var(--sf);border-radius:0 0 22px 22px}}
 </style>
 </head>
 <body>
@@ -2055,7 +2075,7 @@ function onErr(err){
   toast(msg,true);
 }
 function logoutLocal(){ S.token=null; S.me=null; S.tasks=[]; S.modal=null; S.tab='mine'; store('dtt.token',null); }
-function applyData(res){ if(res&&res.settings) S.setsCache=res.settings; S.isSuper=!!res.isSuper; S.aiEnabled=!!res.aiEnabled; S.reportedToday=!!res.reportedToday; S.reportedAt=res.reportedAt||''; S.reportsToday=res.reportsToday||null; S.myEmail=res.myEmail||''; S.leaveToday=res.leaveToday||{}; S.me=res.me||null; S.people=res.people; S.projects=res.projects||[]; S.projectList=res.projectList||[]; S.recurring=res.recurring||[]; S.tasks=res.tasks; S.config=res.config; S.today=res.today; buildColorMap(); }
+function applyData(res){ S.dayMail=res&&res.dayMail||null; if(res&&res.settings) S.setsCache=res.settings; S.isSuper=!!res.isSuper; S.aiEnabled=!!res.aiEnabled; S.reportedToday=!!res.reportedToday; S.reportedAt=res.reportedAt||''; S.reportsToday=res.reportsToday||null; S.myEmail=res.myEmail||''; S.leaveToday=res.leaveToday||{}; S.me=res.me||null; S.people=res.people; S.projects=res.projects||[]; S.projectList=res.projectList||[]; S.recurring=res.recurring||[]; S.tasks=res.tasks; S.config=res.config; S.today=res.today; buildColorMap(); }
 let toastTimer;
 function toast(msg,err){
   const el=$('#toast'); el.innerHTML=`<div class="toast ${err?'err':''}">${esc(msg)}</div>`;
@@ -2342,7 +2362,7 @@ const hasOwn=()=>S.tasks.some(t=>t.assignee===S.me&&(t.status!=='完成'||d10(t.
 function workTools(){
   const b=(act,ico,label,cls,v)=>`<button class="wt ${cls||''}" data-act="${act}" ${v?`data-v="${v}"`:''}>${ico}<span>${label}</span></button>`;
   return `<div class="wtools" role="toolbar" aria-label="工作操作">${isMgr(S.me)
-    ?b('tab',ICON.plus,'指派工作','pri m-hide'+(S.tab==='assign'?' on':''),'assign')+b('openTeamText',ic('clip'),'代辦清單')+b('openLeave',ic('leave'),'請假管理')+(hasOwn()?b('genReport',ICON.mail,'寄日報','mail m-hide'):'')
+    ?b('tab',ICON.plus,'指派工作','pri m-hide'+(S.tab==='assign'?' on':''),'assign')+b('openTeamText',ICON.mail,'派發清單','mail')+b('openLeave',ic('leave'),'請假管理')+(hasOwn()?b('genReport',ICON.mail,'寄日報','mail m-hide'):'')
     :b('addTask',ICON.plus,'新增工作','pri')+b('genReport',ICON.mail,'寄日報','mail')+b('openLeave',ic('leave'),'請假','m-hide')}${b('openWmore','','更多…')}</div>`;
 }
 function secOf(tab){ if(tab==='assign') return navSecs()[0]; return navSecs().find(x=>x.subs.some(y=>y[0]===tab)); }
@@ -3011,9 +3031,19 @@ function settingsPage(){
       <p class="desc">「回報說明開頭」是員工回報說明的第一句。</p>
       <div class="form-grid" style="margin-top:0">
         <div class="field"><label>回報說明開頭</label><input class="inp" data-bind="st.salutation" value="${esc(v.salutation)}" placeholder="今日工作進度報告如下："></div>
-        <div class="field"><label>未寄日報自動提醒時間<span class="opt">提醒當天沒寄日報的員工</span></label><select class="inp" data-bind="st.reminderTime">${Array.from({length:24},(_,i)=>pad2(18+Math.floor(i/4))+':'+pad2((i%4)*15)).map(t=>`<option ${t===v.reminderTime?'selected':''}>${t}</option>`).join('')}</select></div>
-        <div class="field"><label>每天早上寄摘要的時間</label><select class="inp" data-bind="st.digestHour">${Array.from({length:24},(_,h)=>`<option value="${h}" ${String(h)===String(v.digestHour)?'selected':''}>${pad2(h)}:00</option>`).join('')}</select></div>
         <div class="field full"><label>日報收件人<span class="opt">留空＝寄給該員工的負責主管；多個 Email 用逗號分隔</span></label><input class="inp" data-bind="st.reportTo" value="${esc(v.reportTo)}" placeholder="manager@gmail.com"></div>
+      </div>
+    </div>
+    <div class="set-sec">
+      <h3>${ICON.mail} 自動寄信</h3>
+      <p class="desc">今天的工作由主管在「派發清單」寄給同仁。要改回系統自動寄，打開第一個開關就好。</p>
+      ${v.autoTasks===undefined?`<div class="note tt-warn">${ic('alert')} 後端還是舊版，更新 Apps Script 並重新部署後，這些開關才有作用。</div>`:''}
+      <div class="sw-list">
+        ${[['autoTasks','早上自動寄工作清單給同仁','關閉時，由主管在「派發清單」寄'],['autoDigest','早上自動寄團隊摘要給主管','全員進度、逾期和沒回報的人'],['autoRemind','晚上自動提醒還沒回報的同仁','請假的人不會收到']].map(([k,t,d])=>`<label class="sw"><input type="checkbox" role="switch" data-bind="st.${k}" ${v[k]?'checked':''}><i aria-hidden="true"></i><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
+      </div>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field"><label>早上寄信的時間</label><select class="inp" data-bind="st.digestHour">${Array.from({length:24},(_,h)=>`<option value="${h}" ${String(h)===String(v.digestHour)?'selected':''}>${pad2(h)}:00</option>`).join('')}</select></div>
+        <div class="field"><label>晚上提醒的時間</label><select class="inp" data-bind="st.reminderTime">${Array.from({length:24},(_,i)=>pad2(18+Math.floor(i/4))+':'+pad2((i%4)*15)).map(t=>`<option ${t===v.reminderTime?'selected':''}>${t}</option>`).join('')}</select></div>
       </div>
     </div>
     <div class="set-sec">
@@ -3155,12 +3185,19 @@ function quickRange(k){
 }
 function mdw(day){ const d=new Date(day+'T00:00'); return (d.getMonth()+1)+'/'+d.getDate()+'（'+'日一二三四五六'[d.getDay()]+'）'; }
 function addDays(day,n){ const d=new Date(day+'T00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+/* 派發清單要寄給誰：選到、有工作、有 Email、今天沒有全天請假 */
+function ttTargets(m){
+  const g={to:[],no:[],leave:[]}, lv=S.leaveToday||{};
+  S.people.forEach(p=>{ if(!teamTasks(p.name,m).length) return; if(!p.hasEmail){ if(p.role!=='主管') g.no.push(p.name); return; } if(m.off[p.name]) return; (lv[p.name]==='全天'?g.leave:g.to).push(p.name); });
+  return g;
+}
 function ttRefresh(keepFocus){
   const m=S.modal; if(!m||m.kind!=='teamText') return;
   m.text=buildTeamText(m);
   if(keepFocus){ const ta=$('#ttText'); if(ta) ta.value=m.text; const c=$('#ttCnt'); if(c) c.textContent=m.np+' 人、'+m.nt+' 件｜可直接修改'; }
   else renderModal();
 }
+function ttErr(err){ if(/不支援的操作/.test(errMsg(err))) return toast('後端還是舊版，請管理者更新 Apps Script 的程式碼.gs 並重新部署；現在可以先用「貼到 LINE」',true); onErr(err); }
 function copyText(txt,msg){
   const ok=()=>toast(msg||'已複製');
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(()=>fallbackCopy(txt,ok));
@@ -3457,7 +3494,19 @@ function renderModal(){
   else if(m.kind==='teamText'){
     const opt=(k,label)=>`<button class="pill ${m[k]?'on':''}" data-act="ttOpt" data-v="${k}">${m[k]?ic('check','sm')+' ':''}${label}</button>`;
     const ppl=S.people.map(p=>({p,n:teamTasks(p.name,m).length}));
-    html=shell('代辦文字清單','依每位同仁在系統上回報的最新進度產出，可直接貼到 LINE 群組',`
+    const seg=`<div class="as-mode tt-mode"><div class="seg" role="group" aria-label="派發方式">${[['mail','寄 Email'],['line','貼到 LINE']].map(([k,l])=>`<button class="${m.mode===k?'on':''}" data-act="ttMode" data-v="${k}" aria-pressed="${m.mode===k}">${l}</button>`).join('')}</div></div>`;
+    if(m.mode==='mail'){
+      const g=ttTargets(m), again=g.to.filter(n=>(S.dayMail||{})[n]), r=m.result;
+      html=shell('派發清單','把今天的工作寄給同仁，每個人只會收到自己的',`${seg}
+        ${r?`<div class="dy-ok tt-res ${r.sent.length?'':'bad'}"><span>${ic(r.sent.length?'check':'alert')}</span><div><b>${r.sent.length?`已寄給 ${r.sent.length} 人`:'沒有寄出'}</b><small>${[r.sent.length?esc(r.sent.join('、')):'',r.failed.length?'寄送失敗：'+esc(r.failed.join('、')):'',r.noMail.length?'沒有 Email：'+esc(r.noMail.join('、')):''].filter(Boolean).join('　')}</small></div></div>`:''}
+        <div class="field"><label>要寄給誰<span class="opt">點一下加入／移除</span><span class="as-tools"><button class="lnk" data-act="ttAll" data-v="">全選員工</button><button class="lnk" data-act="ttNone">清除</button></span></label>
+          <div class="pills">${ppl.filter(x=>x.n).map(x=>{ const n=x.p.name, at=(S.dayMail||{})[n], no=!x.p.hasEmail; return `<button class="pill who-pill ${!m.off[n]&&!no?'on':''} ${no?'nomail':''}" data-act="ttWho" data-v="${esc(n)}" ${no?'disabled title="還沒有填 Email"':''}><span class="av" style="background:${personColor(n)}">${esc(n.slice(0,1))}</span>${esc(n)}<span class="n">${no?'沒有 Email':(at?'✓ '+esc(at)+' 已寄':x.n+' 件')}</span></button>`; }).join('')||'<span class="muted">目前沒有未完成的工作</span>'}</div></div>
+        <div class="field" style="margin-top:16px"><label>想說的話<span class="opt">選填，會放在信的最上面</span></label><textarea class="inp" data-bind="m.note" maxlength="1000" style="min-height:84px" placeholder="例：今天請先處理逾期的工作">${esc(m.note||'')}</textarea></div>
+        ${g.no.length?`<div class="note tt-warn">${ic('alert')} <b>${esc(g.no.join('、'))}</b> 還沒有填 Email，收不到信。請到「管理」的「人員」補上，或改用「貼到 LINE」。</div>`:''}
+        ${g.leave.length?`<div class="note" style="margin-top:10px">${esc(g.leave.join('、'))} 今天全天請假，不會寄。</div>`:''}
+        ${again.length?`<div class="note" style="margin-top:10px">${esc(again.join('、'))} 今天已經寄過，再寄會收到第二封。</div>`:''}`,
+        `<button class="btn left" data-act="ttGmail" ${g.to.length&&!m.sending?'':'disabled'} title="一封信寄給所有人，大家會看到彼此的工作">改用我的 Gmail 寄</button><button class="btn" data-act="closeModal">關閉</button><button class="btn primary mail-go" data-act="ttMail" ${g.to.length&&!m.sending?'':'disabled'}>${m.sending?'<span class="spin"></span> 寄送中…':ICON.mail+(g.to.length?`寄給 ${g.to.length} 人`:'請先選人')}</button>`,true);
+    } else html=shell('派發清單','依每位同仁在系統上回報的最新進度產出，可直接貼到 LINE 群組',`${seg}
       <div class="field"><label>要列出的同仁<span class="opt">點一下加入／移除</span><span class="as-tools"><button class="lnk" data-act="ttAll" data-v="1">全選</button><button class="lnk" data-act="ttAll" data-v="">只選員工</button></span></label>
         <div class="pills">${ppl.map(x=>`<button class="pill who-pill ${!m.off[x.p.name]&&x.n?'on':''} ${x.n?'':'zero'}" data-act="ttWho" data-v="${esc(x.p.name)}" ${x.n?'':'disabled title="沒有未完成的工作"'}><span class="av" style="background:${personColor(x.p.name)}">${esc(x.p.name.slice(0,1))}</span>${esc(x.p.name)}${x.p.role==='主管'?' '+ic('crown','sm'):''}<span class="n">${x.n}</span></button>`).join('')}</div></div>
       <div class="rep-sec" style="margin-top:16px">文字清單<span class="opt" id="ttCnt" style="font-weight:400;color:var(--faint);font-size:14.5px">${m.np} 人、${m.nt} 件｜可直接修改</span><button class="btn sm" data-act="ttAdv" style="margin-left:auto">${ic('sliders')}調整內容 ${m.adv?'▴':'▾'}</button></div>
@@ -3525,18 +3574,18 @@ function renderModal(){
   }
   else if(m.kind==='mailReady'){
     const r=m.r, mailto='mailto:'+encodeURIComponent(r.to.join(','))+'?subject='+encodeURIComponent(r.subject);
-    html=shell('日報已準備好','從你自己的信箱寄出',`
-      <dl class="kv"><dt>寄件人</dt><dd>${esc(r.myEmail)}（你自己的 Gmail）</dd><dt>收件人</dt><dd>${esc(r.to.join('、'))}</dd><dt>主旨</dt><dd>${esc(r.subject)}</dd></dl>
+    html=shell(r.title||'日報已準備好','從你自己的信箱寄出',`
+      <dl class="kv"><dt>寄件人</dt><dd>${r.myEmail?esc(r.myEmail)+'（你自己的 Gmail）':'你目前登入的 Gmail'}</dd><dt>收件人</dt><dd>${esc(r.to.join('、'))}</dd><dt>主旨</dt><dd>${esc(r.subject)}</dd></dl>
       ${r.noMail&&r.noMail.length?`<div class="note" style="margin-top:12px;background:var(--amber-soft);color:var(--amber-ink)">直屬主管 ${esc(r.noMail.join('、'))} 還沒有設定 Email，這次不會收到，請通知管理者補上。</div>`:''}
       <ol class="mail-steps"><li>按下「複製內容並開啟 Gmail」</li><li>Gmail 撰寫視窗打開後，在<b>內文按 Ctrl+V</b>（手機長按→貼上），表格格式會一起貼上</li><li>確認後按 Gmail 的「傳送」</li></ol>
-      ${m.opened?`<div class="${m.copied?'oklist':'errlist'}" style="margin-top:10px">${m.copied?'已複製日報內容並開啟 Gmail，到內文貼上就好。沒有跳出視窗的話，請允許瀏覽器開啟彈出視窗後再按一次。':'複製沒有成功，請按「再複製一次」或「複製純文字」後再貼上。'}</div>`:''}
+      ${m.opened?`<div class="${m.copied?'oklist':'errlist'}" style="margin-top:10px">${m.copied?'已複製內容並開啟 Gmail，到內文貼上就好。沒有跳出視窗的話，請允許瀏覽器開啟彈出視窗後再按一次。':'複製沒有成功，請按「再複製一次」或「複製純文字」後再貼上。'}</div>`:''}
       <div class="mail-prev">${r.html}</div>`,
       `<a class="btn left" href="${esc(mailto)}" target="_blank" rel="noopener">用其他郵件程式</a><button class="btn" data-act="copyPlain">複製純文字</button><button class="btn" data-act="copyReport">再複製一次</button><button class="btn primary" data-act="openGmail">${ic('clip')}複製內容並開啟 Gmail</button>`,true);
   }
   else if(m.kind==='event'){
     const ro=!m.canEdit, wsel=m.who||[];
     const wp=(n,label)=>`<button class="pill ${wsel.indexOf(n)>=0?'on':''}" data-act="evWho" data-v="${esc(n)}" ${ro?'disabled':''}>${label||esc(n)}</button>`;
-    html=shell(m.id?(ro?'行程':'編輯行程'):'新增行程',m.id&&m.by?'由 '+esc(m.by)+' 建立':'會出現在參與者的行事曆與當天早上的通知信',`
+    html=shell(m.id?(ro?'行程':'編輯行程'):'新增行程',m.id&&m.by?'由 '+esc(m.by)+' 建立':'會出現在參與者的行事曆，以及當天的派發清單信件',`
       <div class="field"><label>行程名稱</label><input class="inp" data-bind="m.title" value="${esc(m.title)}" placeholder="例：住都中心工作會議" ${ro?'disabled':''}></div>
       <div class="ev-time" style="margin-top:14px">
         <div class="field"><label>日期</label><input class="inp" type="date" data-bind="m.from" value="${esc(m.from)}" ${ro?'disabled':''}></div>
@@ -3751,7 +3800,8 @@ const A = {
   openTeamText(){
     const off={}; S.people.forEach(p=>{ if(S.f.who!=='全部'?p.name!==S.f.who:p.role==='主管') off[p.name]=true; });
     const h=load('dtt.tthead');
-    const m={kind:'teamText',color:'#2457D6',off,latest:true,status:true,link:true,done:false,adv:window.innerWidth>760,head:h==null?TT_HEAD:h};
+    const canMail=S.people.some(p=>p.hasEmail&&teamTasks(p.name,{}).length);
+    const m={kind:'teamText',color:'#2457D6',mode:canMail?(load('dtt.ttmode')||'mail'):'line',note:'',off,latest:true,status:true,link:true,done:false,adv:window.innerWidth>760,head:h==null?TT_HEAD:h};
     m.text=buildTeamText(m);
     if(!m.nt){ S.people.forEach(p=>{ delete off[p.name]; }); m.text=buildTeamText(m); }
     if(!m.nt) return toast('目前沒有未完成的工作',true);
@@ -3759,9 +3809,24 @@ const A = {
   },
   ttWho(el){ const m=S.modal, n=el.dataset.v; if(m.off[n]) delete m.off[n]; else m.off[n]=true; ttRefresh(); },
   ttAll(el){ const m=S.modal; m.off={}; if(!el.dataset.v) S.people.forEach(p=>{ if(p.role==='主管') m.off[p.name]=true; }); ttRefresh(); },
+  ttNone(){ const m=S.modal; S.people.forEach(p=>{ m.off[p.name]=true; }); m.result=null; ttRefresh(); },
+  ttMode(el){ const m=S.modal; m.mode=el.dataset.v; m.result=null; store('dtt.ttmode',m.mode); renderModal(); },
+  ttMail(){
+    const m=S.modal, g=ttTargets(m); if(m.sending||!g.to.length) return;
+    m.sending=true; m.result=null; renderModal();
+    api('api_sendDayTasks',S.token,g.to,m.note||'').then(res=>{
+      m.sending=false; m.result=res; applyData(res.data); res.sent.forEach(n=>{ m.off[n]=true; }); if(res.sent.length) m.note='';
+      const cur=S.modal; render(); if(cur===m){ S.modal=m; renderModal(); } else if(res.sent.length) toast('已寄給 '+res.sent.join('、'));
+    }).catch(err=>{ m.sending=false; if(S.modal===m) renderModal(); ttErr(err); });
+  },
+  ttGmail(){
+    const m=S.modal, g=ttTargets(m); if(m.sending||!g.to.length) return;
+    m.sending=true; renderModal();
+    api('api_prepareDayTasks',S.token,g.to,m.note||'').then(r=>{ m.sending=false; r.title='工作清單已準備好'; S.modal={kind:'mailReady',color:'#2457D6',r}; renderModal(); }).catch(err=>{ m.sending=false; if(S.modal===m) renderModal(); ttErr(err); });
+  },
   ttAdv(){ S.modal.adv=!S.modal.adv; renderModal(); },
   ttOpt(el){ const m=S.modal; m[el.dataset.v]=!m[el.dataset.v]; ttRefresh(); },
-  ttCopy(){ const t=$('#ttText').value; if(!t.trim()) return toast('沒有內容可以複製',true); copyText(t,'已複製代辦清單，可以貼到 LINE 了'); },
+  ttCopy(){ const t=$('#ttText').value; if(!t.trim()) return toast('沒有內容可以複製',true); copyText(t,'已複製，可以貼到 LINE 了'); },
   ttShare(){
     const t=$('#ttText').value; if(!t.trim()) return toast('沒有內容可以分享',true);
     try{ navigator.share({text:t}).catch(err=>{ if(!err||err.name!=='AbortError') copyText(t,'無法開啟分享，已改為複製文字'); }); }
@@ -4012,11 +4077,11 @@ const A = {
   },
   openGmail(){
     const r=S.modal.r, ok=copyRich(r.html,r.plain);
-    const url='https:'+'\/\/mail.google.com/mail/?authuser='+encodeURIComponent(r.myEmail)+'&view=cm&fs=1&to='+encodeURIComponent(r.to.join(','))+'&su='+encodeURIComponent(r.subject);
+    const url='https:'+'\/\/mail.google.com/mail/?'+(r.myEmail?'authuser='+encodeURIComponent(r.myEmail)+'&':'')+'view=cm&fs=1&to='+encodeURIComponent(r.to.join(','))+'&su='+encodeURIComponent(r.subject);
     window.open(url,'_blank');
     S.modal.opened=true; S.modal.copied=ok; renderModal();
   },
-  copyReport(){ const r=S.modal.r; const ok=copyRich(r.html,r.plain); toast(ok?'已複製日報內容，到信件內文貼上即可':'複製失敗，請改用「純文字」複製',!ok); },
+  copyReport(){ const r=S.modal.r; const ok=copyRich(r.html,r.plain); toast(ok?'已複製內容，到信件內文貼上即可':'複製失敗，請改用「純文字」複製',!ok); },
   copyPlain(){ copyText(S.modal.r.plain,'已複製純文字內容'); },
   aiPerson(el){
     const n=el.dataset.v; S.aiPerson[n]={loading:true,text:(S.aiPerson[n]||{}).text||''}; render();
@@ -4047,7 +4112,7 @@ const A = {
   saveSettings(){
     const v=S.sets;
     document.body.classList.add('busy');
-    api('api_saveSettings',S.token,{key:v.key,model:v.model,salutation:v.salutation,title:v.title,reportTo:v.reportTo,url:v.url,digestHour:v.digestHour,reminderTime:v.reminderTime})
+    api('api_saveSettings',S.token,{key:v.key,model:v.model,salutation:v.salutation,title:v.title,reportTo:v.reportTo,url:v.url,digestHour:v.digestHour,reminderTime:v.reminderTime,autoTasks:v.autoTasks,autoDigest:v.autoDigest,autoRemind:v.autoRemind})
       .then(res=>{ document.body.classList.remove('busy'); applyData(res.data); S.setsCache=res.settings; S.sets={...res.settings,key:'',test:null}; render(); toast('設定已儲存'); })
       .catch(err=>{ document.body.classList.remove('busy'); onErr(err); });
   },
@@ -4536,8 +4601,8 @@ const Demo=(()=>{
     {id:'L2',name:'柏慶',from:fd(day(2)),to:fd(day(3)),part:'全天',kind:'特休',reason:'',by:'正翰',at:fdt(day(-2))}];
   const lvMap=dd=>{ const m={}; leaves.forEach(l=>{ if(dd<l.from||dd>l.to) return; m[l.name]=!m[l.name]?l.part:(m[l.name]===l.part?l.part:'全天'); }); return m; };
   const lvList=a=>({leaves:leaves.filter(l=>role(a)==='主管'||l.name===a).slice().sort((x,y)=>x.from<y.from?1:-1),kinds:['特休','事假','病假','公假','補休','婚假','喪假','產假','陪產假','其他'],today:fd(now())});
-  const demoSet={hasKey:true,keyMasked:'AIza••••••••x9Qk',model:'gemini-3.5-flash-lite',salutation:'今日工作進度報告如下：',title:'每日工作追蹤',reportTo:'',digestHour:'8',reminderTime:'23:30',url:''};
-  const boot=actor=>({settings:(ppl.find(p=>p.name===actor)||{}).super?{...demoSet}:undefined,myEmail:(ppl.find(p=>p.name===actor)||{}).email||'',me:role(actor)?actor:'',isSuper:!!(ppl.find(p=>p.name===actor)||{}).super,aiEnabled:true,reportedToday:!!reported[actor],reportedAt:reported[actor]||'',reportsToday:role(actor)==='主管'?{...reported}:null,people:pub(),projects:[...new Set(tasks.map(t=>t.project).filter(Boolean))],projectList:projectList.map(p=>({...p})),recurring:role(actor)==='主管'?recurring.map(r=>({...r,days:r.days.slice(),assignees:r.assignees.slice()})):[],
+  const demoSet={hasKey:true,keyMasked:'AIza••••••••x9Qk',model:'gemini-3.5-flash-lite',salutation:'今日工作進度報告如下：',title:'每日工作追蹤',reportTo:'',digestHour:'8',reminderTime:'23:30',url:'',autoTasks:false,autoDigest:true,autoRemind:true}; let demoMail={};
+  const boot=actor=>({dayMail:role(actor)==='主管'?{...demoMail}:null,settings:(ppl.find(p=>p.name===actor)||{}).super?{...demoSet}:undefined,myEmail:(ppl.find(p=>p.name===actor)||{}).email||'',me:role(actor)?actor:'',isSuper:!!(ppl.find(p=>p.name===actor)||{}).super,aiEnabled:true,reportedToday:!!reported[actor],reportedAt:reported[actor]||'',reportsToday:role(actor)==='主管'?{...reported}:null,people:pub(),projects:[...new Set(tasks.map(t=>t.project).filter(Boolean))],projectList:projectList.map(p=>({...p})),recurring:role(actor)==='主管'?recurring.map(r=>({...r,days:r.days.slice(),assignees:r.assignees.slice()})):[],
     tasks:!role(actor)?[]:role(actor)==='主管'?tasks:tasks.filter(t=>t.assignee===actor),
     config:{salutation:'今日工作進度報告如下：',title:'每日工作追蹤'},today:fd(now()),leaveToday:lvMap(fd(now()))});
   const find=id=>{ const t=tasks.find(x=>x.id===id); if(!t) throw new Error('找不到工作 #'+id); return t; };
@@ -4563,7 +4628,7 @@ const Demo=(()=>{
     api_deleteLeave(a,id){ const i=leaves.findIndex(l=>l.id===id); if(i<0) throw new Error('找不到這筆請假'); if(role(a)!=='主管'&&leaves[i].name!==a) throw new Error('只能刪除自己的請假'); leaves.splice(i,1); const r=lvList(a); r.data=boot(a); return r; },
     api_getSettings(a){ return {...demoSet}; },
     api_saveSettings(a,v){ if(v.clearKey){ demoSet.hasKey=false; demoSet.keyMasked=''; } else if(v.key){ demoSet.hasKey=true; demoSet.keyMasked=v.key.slice(0,4)+'••••••••'+v.key.slice(-4); }
-      ['model','salutation','title','reportTo','url','digestHour','reminderTime'].forEach(k=>{ if(v[k]!=null) demoSet[k]=v[k]; }); return {settings:{...demoSet},data:boot(a)}; },
+      ['model','salutation','title','reportTo','url','digestHour','reminderTime','autoTasks','autoDigest','autoRemind'].forEach(k=>{ if(v[k]!=null) demoSet[k]=v[k]; }); return {settings:{...demoSet},data:boot(a)}; },
     api_testAi(a,key){ if(!key&&!demoSet.hasKey) throw new Error('尚未設定金鑰'); return '連線成功（預覽模式）'; },
     api_calendar(a,from,to){ const mgr=role(a)==='主管', hit=x=>x.from<=to&&x.to>=from;
       return {from,to,events:events.filter(e=>hit(e)&&(mgr||evOK(e,a))),leaves:leaves.filter(l=>hit(l)&&(mgr||l.name===a))}; },
@@ -4579,6 +4644,8 @@ const Demo=(()=>{
       return {to:(sup.length?sup:ppl.filter(x=>x.role==='主管')).filter(x=>x.email).map(x=>x.email),noMail:sup.filter(x=>!x.email).map(x=>x.name),subject:'【日報】'+a+' 工作回報',
         html:'<div style="font-family:sans-serif;padding:16px"><h3 style="margin:0 0 8px">'+a+' 工作日報</h3><pre style="white-space:pre-wrap;font-family:inherit">'+esc(text)+'</pre><table border="1" cellpadding="6" style="border-collapse:collapse"><tr><th>工作</th><th>狀態</th></tr><tr><td>（預覽示範）</td><td>進行中</td></tr></table></div>',
         plain:text,myEmail:p.email,data:boot(a)}; },
+    api_sendDayTasks(a,names,note){ mustMgr(a); const out={sent:[],noMail:[],noTask:[],failed:[]}; names.forEach(n=>{ const p=ppl.find(x=>x.name===n); if(!p) return; if(!p.email) out.noMail.push(n); else if(!tasks.some(t=>t.assignee===n&&t.status!=='完成')) out.noTask.push(n); else { out.sent.push(n); demoMail[n]=fdt(now()).slice(11,16); } }); out.data=boot(a); return out; },
+    api_prepareDayTasks(a,names,note){ mustMgr(a); const L=ppl.filter(p=>names.indexOf(p.name)>=0&&p.email); return {to:L.map(p=>p.email),noMail:[],subject:'【今日工作】預計作業事項',myEmail:(ppl.find(p=>p.name===a)||{}).email||'',plain:L.map(p=>'■ '+p.name+'\n'+tasks.filter(t=>t.assignee===p.name&&t.status!=='完成').map((t,i)=>(i+1)+'.'+t.content).join('\n')).join('\n\n'),html:'<div style="font-family:sans-serif;padding:16px"><h3>今日預計作業事項</h3>'+(note?'<p>'+esc(note)+'</p>':'')+L.map(p=>'<b>■ '+esc(p.name)+'</b><ol>'+tasks.filter(t=>t.assignee===p.name&&t.status!=='完成').map(t=>'<li>'+esc(t.content)+'</li>').join('')+'</ol>').join('')+'</div>'}; },
     api_myProfile(a){ const p=ppl.find(x=>x.name===a); return {name:p.name,role:p.super?'管理者':p.role,supervisor:p.supervisor,email:p.email,line:p.line,gender:p.gender,account:p.account}; },
     api_updateMyProfile(a,v){ const p=ppl.find(x=>x.name===a); if(ppl.some(x=>x.name!==a&&x.email===v.email)) throw new Error('這個 Email 已經有其他人使用'); p.email=v.email; p.line=v.line||''; if(v.gender) p.gender=v.gender; return {profile:this.api_myProfile(a),data:boot(a)}; },
     api_changePassword(a,o,n){ const p=ppl.find(x=>x.name===a); if(p.password!==o) throw new Error('目前的密碼不正確'); p.password=n; return true; },
